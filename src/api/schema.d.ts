@@ -52,6 +52,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profiles/{profile_id}/buckets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List buckets visible to a profile, falling back to `default_bucket` when `ListBuckets` is denied. */
+        get: operations["list_buckets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/profiles/{profile_id}/buckets/{bucket}/acl": {
         parameters: {
             query?: never;
@@ -63,6 +80,246 @@ export interface paths {
         get: operations["get_bucket_or_object_acl"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/buckets/{bucket}/folders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a folder marker (`<effective_prefix><name>/`). */
+        post: operations["create_folder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/buckets/{bucket}/multipart/initiate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Initiate a multipart upload (`?key=...`). */
+        post: operations["initiate_multipart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/buckets/{bucket}/multipart/{upload_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Abort a multipart upload (`?key=...`). */
+        delete: operations["abort_multipart"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/buckets/{bucket}/multipart/{upload_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete a multipart upload (`?key=...`). */
+        post: operations["complete_multipart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/buckets/{bucket}/multipart/{upload_id}/parts/{part_number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Upload one multipart part (`?key=...`). */
+        put: operations["upload_multipart_part"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/buckets/{bucket}/object": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Upload an object (`PUT .../object?key=...`) streaming the body directly to S3. */
+        put: operations["upload_object"];
+        post?: never;
+        /** Delete a single object (`?key=...`). */
+        delete: operations["delete_object"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/buckets/{bucket}/object/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download an object as an attachment with optional HTTP `Range` support (`?key=...`). */
+        get: operations["download_object"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/buckets/{bucket}/object/metadata": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve object `HeadObject` metadata (`?key=...`). */
+        get: operations["get_object_metadata"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/buckets/{bucket}/object/presign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate a time-limited presigned GET or PUT URL for an object. */
+        post: operations["presign_object"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/buckets/{bucket}/object/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read object tags (`?key=...`). */
+        get: operations["get_object_tags"];
+        /** Replace object tags (`?key=...`). */
+        put: operations["put_object_tags"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/buckets/{bucket}/objects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Paginated Google Picasa-style listing of folders and objects under a prefix. */
+        get: operations["list_objects"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/buckets/{bucket}/objects/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy an object cleanly within or across buckets. */
+        post: operations["copy_object"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/buckets/{bucket}/objects/delete-batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Batch delete explicit keys or recursively delete a confirmed prefix. */
+        post: operations["delete_batch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/buckets/{bucket}/objects/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move or rename an object (copy -> verify destination -> delete source). */
+        post: operations["move_object"];
         delete?: never;
         options?: never;
         head?: never;
@@ -265,6 +522,33 @@ export interface components {
             secret_access_key?: string | null;
             session_token?: string | null;
         };
+        /** @description Per-key failure returned by S3 `DeleteObjects`. */
+        BatchDeleteError: {
+            code: string;
+            key: string;
+            message: string;
+        };
+        /** @description Breadcrumb trail segment inside a bucket. */
+        BreadcrumbItem: {
+            label: string;
+            prefix: string;
+        };
+        /** @description Bucket entry returned by `GET /api/v1/profiles/{profile_id}/buckets`. */
+        BucketEntry: {
+            /** @description `"listed"` when returned from `ListBuckets`, `"direct_configured"` on `default_bucket` fallback. */
+            access: string;
+            /** Format: date-time */
+            creation_date?: string | null;
+            name: string;
+        };
+        /** @description Bucket list payload with graceful single-bucket fallback status. */
+        BucketListResponse: {
+            buckets: components["schemas"]["BucketEntry"][];
+            list_buckets_denied: boolean;
+            profile_id: string;
+            source: string;
+            warning?: string | null;
+        };
         /** @description Full bucket + prefix/object effective capability report. */
         BucketPermissionReport: {
             acl_evaluated: boolean;
@@ -320,11 +604,34 @@ export interface components {
          * @enum {string}
          */
         ChecksumMode: "when_required" | "when_supported";
+        /** @description Completed part descriptor supplied to `POST .../multipart/{upload_id}/complete`. */
+        CompletedPartInput: {
+            etag: string;
+            /** Format: int32 */
+            part_number: number;
+        };
         /**
          * @description Precedence source for a resolved configuration value or profile override.
          * @enum {string}
          */
         ConfigSource: "cli" | "env" | "dotenv" | "config_file" | "default";
+        /** @description Request body for `POST .../objects/copy`. */
+        CopyObjectRequest: {
+            destination_key: string;
+            overwrite?: boolean;
+            source_bucket?: string | null;
+            source_key: string;
+        };
+        /** @description Request body for `POST .../folders`. */
+        CreateFolderRequest: {
+            name: string;
+            prefix?: string | null;
+        };
+        /** @description Response for `POST .../folders`. */
+        CreateFolderResponse: {
+            effective_prefix: string;
+            key: string;
+        };
         /** @description Payload for creating a new persisted connection profile (`POST /api/v1/profiles`). */
         CreateProfileRequest: {
             access_key_id?: string | null;
@@ -352,6 +659,17 @@ export interface components {
             session_token?: string | null;
             set_as_default?: boolean;
         };
+        /** @description Request body for `POST .../objects/delete-batch`. */
+        DeleteBatchRequest: {
+            confirm_prefix?: string | null;
+            keys?: string[];
+            recursive_prefix?: string | null;
+        };
+        /** @description Result of `POST .../objects/delete-batch`. */
+        DeleteBatchResponse: {
+            deleted: string[];
+            errors?: components["schemas"]["BatchDeleteError"][];
+        };
         /** @description Detailed body nested inside [`ErrorEnvelope`]. */
         ErrorBody: {
             action?: string | null;
@@ -377,6 +695,121 @@ export interface components {
             status: string;
             version: string;
         };
+        /**
+         * @description Filter value accepted by `media_type` on object listings.
+         * @enum {string}
+         */
+        MediaFilter: "all" | "image" | "video" | "audio" | "other";
+        /**
+         * @description High-level media classification used by gallery views and filters.
+         * @enum {string}
+         */
+        MediaKind: "folder" | "image" | "video" | "audio" | "other";
+        /** @description Request body for `POST .../objects/move`. */
+        MoveObjectRequest: {
+            destination_key: string;
+            overwrite?: boolean;
+            source_key: string;
+        };
+        /** @description Request body for `POST .../multipart/{upload_id}/complete`. */
+        MultipartCompleteRequest: {
+            parts: components["schemas"]["CompletedPartInput"][];
+        };
+        /** @description Response for `POST .../multipart/{upload_id}/complete`. */
+        MultipartCompleteResponse: {
+            bucket: string;
+            etag?: string | null;
+            key: string;
+            version_id?: string | null;
+        };
+        /** @description Request body for `POST .../multipart/initiate`. */
+        MultipartInitiateRequest: {
+            content_type?: string | null;
+            user_metadata?: {
+                [key: string]: string;
+            } | null;
+        };
+        /** @description Response for `POST .../multipart/initiate`. */
+        MultipartInitiateResponse: {
+            key: string;
+            /** Format: int64 */
+            min_part_size_bytes: number;
+            upload_id: string;
+        };
+        /** @description Response for `PUT .../multipart/{upload_id}/parts/{part_number}`. */
+        MultipartPartResponse: {
+            etag: string;
+            /** Format: int32 */
+            part_number: number;
+        };
+        /** @description Folder or object entry in a Picasa paginated listing. */
+        NavItem: {
+            content_type?: string | null;
+            etag?: string | null;
+            key: string;
+            kind: components["schemas"]["NavItemKind"];
+            /** Format: date-time */
+            last_modified?: string | null;
+            media_kind: components["schemas"]["MediaKind"];
+            name: string;
+            /** Format: int64 */
+            size: number;
+            storage_class?: string | null;
+        };
+        /**
+         * @description Kind of entry in a prefix listing.
+         * @enum {string}
+         */
+        NavItemKind: "folder" | "object";
+        /** @description Paginated folder + object response paired with single-trip effective permissions. */
+        ObjectListResponse: {
+            breadcrumbs: components["schemas"]["BreadcrumbItem"][];
+            bucket: string;
+            effective_permissions: components["schemas"]["BucketPermissionReport"];
+            effective_prefix: string;
+            items: components["schemas"]["NavItem"][];
+            pagination: components["schemas"]["PicasaPagination"];
+            prefix: string;
+        };
+        /** @description Detailed `HeadObject` metadata payload. */
+        ObjectMetadataResponse: {
+            bucket: string;
+            cache_control?: string | null;
+            content_type?: string | null;
+            etag?: string | null;
+            key: string;
+            /** Format: date-time */
+            last_modified?: string | null;
+            media_kind: components["schemas"]["MediaKind"];
+            /** Format: int64 */
+            size: number;
+            storage_class?: string | null;
+            user_metadata?: {
+                [key: string]: string;
+            };
+            version_id?: string | null;
+        };
+        /** @description Response for copy/move operations. */
+        ObjectMutationResponse: {
+            bucket: string;
+            destination_key: string;
+            etag?: string | null;
+            source_key?: string | null;
+        };
+        /** @description Single S3 object tag key/value pair. */
+        ObjectTag: {
+            key: string;
+            value: string;
+        };
+        /** @description Payload for `GET/PUT .../object/tags`. */
+        ObjectTagsPayload: {
+            tags?: components["schemas"]["ObjectTag"][];
+        };
+        /**
+         * @description Execution mode of the hybrid Picasa paginator.
+         * @enum {string}
+         */
+        PaginationMode: "indexed" | "bookmarked";
         /** @description Request payload for `POST .../permissions/probe`. */
         PermissionProbeRequest: {
             force_refresh?: boolean;
@@ -389,6 +822,45 @@ export interface components {
          * @enum {string}
          */
         PermissionSummaryBadge: "read-write" | "read-only" | "write-only" | "list-only" | "restricted";
+        /** @description Picasa-style numbered pagination metadata (`None` entries represent ellipsis). */
+        PicasaPagination: {
+            has_next: boolean;
+            has_prev: boolean;
+            mode: components["schemas"]["PaginationMode"];
+            /** Format: int32 */
+            page: number;
+            pages: (number | null)[];
+            /** Format: int32 */
+            per_page: number;
+            total_folders?: number | null;
+            total_items?: number | null;
+            total_objects?: number | null;
+            /** Format: int32 */
+            total_pages: number;
+            truncated: boolean;
+            warning?: string | null;
+        };
+        /**
+         * @description Allowed HTTP methods for presigned URL generation.
+         * @enum {string}
+         */
+        PresignMethod: "GET" | "PUT";
+        /** @description Request body for `POST .../object/presign`. */
+        PresignRequest: {
+            /** Format: int64 */
+            expires_in_secs?: number | null;
+            key: string;
+            method: components["schemas"]["PresignMethod"];
+        };
+        /** @description Response for `POST .../object/presign`. */
+        PresignResponse: {
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: int64 */
+            expires_in_secs: number;
+            method: components["schemas"]["PresignMethod"];
+            url: string;
+        };
         /** @description List of profiles and active default profile identifier. */
         ProfileListResponse: {
             default_profile_id?: string | null;
@@ -474,6 +946,16 @@ export interface components {
             notes?: string[];
             profile_id: string;
         };
+        /**
+         * @description Sort field for object/folder listings.
+         * @enum {string}
+         */
+        SortField: "name" | "size" | "last_modified" | "type";
+        /**
+         * @description Sort direction.
+         * @enum {string}
+         */
+        SortOrder: "asc" | "desc";
         /** @description Runtime capabilities exposed by `GET /api/v1/system/capabilities` for UI feature gating. */
         SystemCapabilitiesResponse: {
             config_path: string;
@@ -518,6 +1000,15 @@ export interface components {
             secret_access_key?: string | null;
             session_token?: string | null;
             set_as_default?: boolean | null;
+        };
+        /** @description Response for single-part `PUT .../object`. */
+        UploadObjectResponse: {
+            bucket: string;
+            etag?: string | null;
+            key: string;
+            /** Format: int64 */
+            size?: number | null;
+            version_id?: string | null;
         };
     };
     responses: never;
@@ -739,6 +1230,38 @@ export interface operations {
             };
         };
     };
+    list_buckets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accessible buckets or single-bucket fallback */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BucketListResponse"];
+                };
+            };
+            /** @description Profile not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     get_bucket_or_object_acl: {
         parameters: {
             query?: {
@@ -775,6 +1298,710 @@ export interface operations {
             };
             /** @description Profile not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    create_folder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+                /** @description Bucket name */
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFolderRequest"];
+            };
+        };
+        responses: {
+            /** @description Folder marker created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateFolderResponse"];
+                };
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Invalid folder name */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    initiate_multipart: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+                /** @description Bucket name */
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MultipartInitiateRequest"];
+            };
+        };
+        responses: {
+            /** @description Multipart upload initiated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MultipartInitiateResponse"];
+                };
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    abort_multipart: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+                /** @description Bucket name */
+                bucket: string;
+                /** @description Multipart upload ID */
+                upload_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Multipart upload aborted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    complete_multipart: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+                /** @description Bucket name */
+                bucket: string;
+                /** @description Multipart upload ID */
+                upload_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MultipartCompleteRequest"];
+            };
+        };
+        responses: {
+            /** @description Multipart upload completed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MultipartCompleteResponse"];
+                };
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    upload_multipart_part: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+                /** @description Bucket name */
+                bucket: string;
+                /** @description Multipart upload ID */
+                upload_id: string;
+                /** @description 1-based part number */
+                part_number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": number[];
+            };
+        };
+        responses: {
+            /** @description Part uploaded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MultipartPartResponse"];
+                };
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    upload_object: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+                /** @description Bucket name */
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": number[];
+            };
+        };
+        responses: {
+            /** @description Object uploaded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadObjectResponse"];
+                };
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    delete_object: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+                /** @description Bucket name */
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Object deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    download_object: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+                /** @description Bucket name */
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Full object download stream */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Partial content stream */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Object not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Range not satisfiable */
+            416: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_object_metadata: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+                /** @description Bucket name */
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Object metadata */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectMetadataResponse"];
+                };
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Object not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    presign_object: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+                /** @description Bucket name */
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PresignRequest"];
+            };
+        };
+        responses: {
+            /** @description Presigned URL generated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresignResponse"];
+                };
+            };
+            /** @description Access denied or anonymous profile */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_object_tags: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+                /** @description Bucket name */
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Object tag set */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectTagsPayload"];
+                };
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    put_object_tags: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+                /** @description Bucket name */
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ObjectTagsPayload"];
+            };
+        };
+        responses: {
+            /** @description Object tags updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectTagsPayload"];
+                };
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Invalid tag limits */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_objects: {
+        parameters: {
+            query?: {
+                prefix?: string | null;
+                page?: number;
+                per_page?: number;
+                sort?: components["schemas"]["SortField"];
+                order?: components["schemas"]["SortOrder"];
+                search?: string | null;
+                media_type?: components["schemas"]["MediaFilter"];
+                include_folders?: boolean;
+                refresh?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+                /** @description Bucket name */
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated folder/object listing with effective permissions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectListResponse"];
+                };
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Invalid query parameter */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    copy_object: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+                /** @description Destination bucket name */
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopyObjectRequest"];
+            };
+        };
+        responses: {
+            /** @description Object copied */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectMutationResponse"];
+                };
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Destination already exists */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    delete_batch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+                /** @description Bucket name */
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteBatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Batch delete result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeleteBatchResponse"];
+                };
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Missing confirmation or invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    move_object: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+                /** @description Bucket name */
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveObjectRequest"];
+            };
+        };
+        responses: {
+            /** @description Object moved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectMutationResponse"];
+                };
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Destination already exists */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

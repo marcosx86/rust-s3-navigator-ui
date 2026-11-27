@@ -8,7 +8,10 @@ describe('OpenAPI typed API contract', () => {
     type ReadyOp = paths['/readyz']['get'];
     type ProfilesOp = paths['/api/v1/profiles']['get'];
     type BucketPermsOp = paths['/api/v1/profiles/{profile_id}/buckets/{bucket}/permissions']['get'];
+    type ObjectsOp = paths['/api/v1/profiles/{profile_id}/buckets/{bucket}/objects']['get'];
     type PermReport = components['schemas']['BucketPermissionReport'];
+    type ObjList = components['schemas']['ObjectListResponse'];
+    type PaginationMeta = components['schemas']['PicasaPagination'];
 
     const expectedPaths: Array<keyof paths> = [
       '/healthz',
@@ -24,12 +27,36 @@ describe('OpenAPI typed API contract', () => {
       '/api/v1/profiles/{profile_id}/buckets/{bucket}/permissions/probe',
       '/api/v1/profiles/{profile_id}/buckets/{bucket}/policy',
       '/api/v1/profiles/{profile_id}/buckets/{bucket}/acl',
+      '/api/v1/profiles/{profile_id}/buckets',
+      '/api/v1/profiles/{profile_id}/buckets/{bucket}/objects',
+      '/api/v1/profiles/{profile_id}/buckets/{bucket}/folders',
+      '/api/v1/profiles/{profile_id}/buckets/{bucket}/object/metadata',
+      '/api/v1/profiles/{profile_id}/buckets/{bucket}/object/download',
+      '/api/v1/profiles/{profile_id}/buckets/{bucket}/object',
+      '/api/v1/profiles/{profile_id}/buckets/{bucket}/multipart/initiate',
+      '/api/v1/profiles/{profile_id}/buckets/{bucket}/multipart/{upload_id}/parts/{part_number}',
+      '/api/v1/profiles/{profile_id}/buckets/{bucket}/multipart/{upload_id}/complete',
+      '/api/v1/profiles/{profile_id}/buckets/{bucket}/multipart/{upload_id}',
+      '/api/v1/profiles/{profile_id}/buckets/{bucket}/objects/copy',
+      '/api/v1/profiles/{profile_id}/buckets/{bucket}/objects/move',
+      '/api/v1/profiles/{profile_id}/buckets/{bucket}/objects/delete-batch',
+      '/api/v1/profiles/{profile_id}/buckets/{bucket}/object/tags',
+      '/api/v1/profiles/{profile_id}/buckets/{bucket}/object/presign',
     ];
 
     // Compile-time type assertions
-    const _typeCheck: [HealthOp?, ReadyOp?, ProfilesOp?, BucketPermsOp?, PermReport?] = [];
+    const _typeCheck: [
+      HealthOp?,
+      ReadyOp?,
+      ProfilesOp?,
+      BucketPermsOp?,
+      ObjectsOp?,
+      PermReport?,
+      ObjList?,
+      PaginationMeta?,
+    ] = [];
     expect(_typeCheck).toEqual([]);
-    expect(expectedPaths).toHaveLength(13);
+    expect(expectedPaths).toHaveLength(28);
     expect(apiClient).toBeDefined();
   });
 
