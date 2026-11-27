@@ -479,6 +479,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profiles/{profile_id}/buckets/{bucket}/video/hls/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create or reuse an on-the-fly HLS v7 (`fMP4`/CMAF) multi-audio packaging session. */
+        post: operations["create_hls_session"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/buckets/{bucket}/video/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Progressive HTTP Range video stream backed by an aligned S3 read-ahead ring buffer (`?key=...`). */
+        get: operations["stream_video"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** `HEAD` metadata probe for progressive video streaming (`Accept-Ranges`, `Content-Length`, `ETag`, `Last-Modified`). */
+        head: operations["head_video"];
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/buckets/{bucket}/video/subtitles/{track_file}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Serve normalized WebVTT subtitle track (`{track_id}.vtt`, e.g., `embedded-3.vtt` or `sidecar-srt-0.vtt`) (`?key=...`). */
+        get: operations["get_video_subtitle"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/buckets/{bucket}/video/tracks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inspect video/audio/subtitle streams, chapters, sidecar `.vtt`/`.srt` files, and recommended playback transport (`?key=...`). */
+        get: operations["get_video_tracks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/profiles/{profile_id}/default": {
         parameters: {
             query?: never;
@@ -537,6 +606,57 @@ export interface paths {
         };
         /** Runtime capabilities and configured thresholds (`GET /api/v1/system/capabilities`). */
         get: operations["system_capabilities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/video/hls/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Terminate any active FFmpeg process and delete temporary HLS segments for a session. */
+        delete: operations["delete_hls_session"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/video/hls/{session_id}/master.m3u8": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fetch rewritten HLS v7 `master.m3u8` containing `#EXT-X-MEDIA:TYPE=AUDIO` renditions. */
+        get: operations["get_hls_master_playlist"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/video/hls/{session_id}/{rendition}/{file}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fetch HLS rendition media playlist (`playlist.m3u8`), CMAF init MP4 (`init*.mp4`), or `.m4s` segment. */
+        get: operations["get_hls_rendition_file"];
         put?: never;
         post?: never;
         delete?: never;
@@ -624,6 +744,23 @@ export interface components {
             secret_access_key?: string | null;
             session_token?: string | null;
         };
+        /** @description Audio stream entry inside [`VideoTracksReport`]. */
+        AudioStreamInfo: {
+            /** Format: int64 */
+            bitrate_bps?: number | null;
+            browser_native: components["schemas"]["BrowserNativeSupport"];
+            channel_layout?: string | null;
+            /** Format: int32 */
+            channels: number;
+            codec_name: string;
+            default: boolean;
+            language?: string | null;
+            /** Format: int32 */
+            sample_rate_hz?: number | null;
+            /** Format: int32 */
+            stream_index: number;
+            title?: string | null;
+        };
         /** @description Per-key failure returned by S3 `DeleteObjects`. */
         BatchDeleteError: {
             code: string;
@@ -635,6 +772,11 @@ export interface components {
             label: string;
             prefix: string;
         };
+        /**
+         * @description Level of native browser playback compatibility for a codec.
+         * @enum {string}
+         */
+        BrowserNativeSupport: "native" | "conditional" | "unsupported";
         /** @description Bucket entry returned by `GET /api/v1/profiles/{profile_id}/buckets`. */
         BucketEntry: {
             /** @description `"listed"` when returned from `ListBuckets`, `"direct_configured"` on `default_bucket` fallback. */
@@ -701,6 +843,16 @@ export interface components {
          * @enum {string}
          */
         CapabilityStatus: "allowed" | "denied" | "unknown" | "unsupported";
+        /** @description Video chapter cue parsed from container metadata. */
+        ChapterInfo: {
+            /** Format: double */
+            end_secs: number;
+            /** Format: int32 */
+            id: number;
+            /** Format: double */
+            start_secs: number;
+            title: string;
+        };
         /**
          * @description S3 SDK checksum calculation and validation policy.
          * @enum {string}
@@ -717,6 +869,16 @@ export interface components {
          * @enum {string}
          */
         ConfigSource: "cli" | "env" | "dotenv" | "config_file" | "default";
+        /** @description Container-level metadata from `ffprobe`. */
+        ContainerInfo: {
+            /** Format: int64 */
+            bitrate_bps?: number | null;
+            /** Format: double */
+            duration_secs?: number | null;
+            format_name: string;
+            /** Format: int64 */
+            size_bytes: number;
+        };
         /** @description Request body for `POST .../objects/copy`. */
         CopyObjectRequest: {
             destination_key: string;
@@ -733,6 +895,13 @@ export interface components {
         CreateFolderResponse: {
             effective_prefix: string;
             key: string;
+        };
+        /** @description Request payload for `POST .../video/hls/sessions`. */
+        CreateHlsSessionRequest: {
+            audio_stream_indexes?: number[] | null;
+            key: string;
+            mode?: components["schemas"]["HlsSessionMode"];
+            quality?: components["schemas"]["HlsQuality"];
         };
         /** @description Payload for creating a new persisted connection profile (`POST /api/v1/profiles`). */
         CreateProfileRequest: {
@@ -831,6 +1000,52 @@ export interface components {
         HealthResponse: {
             status: string;
             version: string;
+        };
+        /** @description Audio track exposed via `#EXT-X-MEDIA:TYPE=AUDIO` inside `master.m3u8`. */
+        HlsAudioTrackSummary: {
+            codec_name: string;
+            default: boolean;
+            label: string;
+            language?: string | null;
+            rendition: string;
+            /** Format: int32 */
+            stream_index: number;
+            transcoded_to_aac: boolean;
+        };
+        /**
+         * @description Target quality tier for HLS packaging (non-`original` tiers require `transcode_enabled = true`).
+         * @enum {string}
+         */
+        HlsQuality: "original" | "1080p" | "720p" | "480p";
+        /**
+         * @description Requested HLS packaging mode.
+         * @enum {string}
+         */
+        HlsSessionMode: "auto" | "remux" | "transcode";
+        /** @description Session descriptor returned when creating or reusing an HLS packaging session. */
+        HlsSessionResponse: {
+            audio_tracks: components["schemas"]["HlsAudioTrackSummary"][];
+            master_playlist_url: string;
+            mode: components["schemas"]["PlaybackMode"];
+            session_id: string;
+            status: components["schemas"]["HlsSessionStatus"];
+            video_renditions: components["schemas"]["HlsVideoRenditionSummary"][];
+        };
+        /**
+         * @description Lifecycle status of an on-the-fly HLS session.
+         * @enum {string}
+         */
+        HlsSessionStatus: "building" | "ready" | "completed" | "failed";
+        /** @description Video rendition summary returned in [`HlsSessionResponse`]. */
+        HlsVideoRenditionSummary: {
+            codec_name: string;
+            /** Format: int32 */
+            height?: number | null;
+            quality: components["schemas"]["HlsQuality"];
+            rendition: string;
+            transcoded: boolean;
+            /** Format: int32 */
+            width?: number | null;
         };
         /**
          * @description Filter value accepted by `media_type` on object listings.
@@ -997,6 +1212,16 @@ export interface components {
             warning?: string | null;
         };
         /**
+         * @description Recommended transport mode selected from container/stream compatibility inspection.
+         * @enum {string}
+         */
+        PlaybackMode: "direct" | "hls_remux" | "hls_transcode" | "unsupported";
+        /** @description Playback transport recommendation paired with human-readable reasons. */
+        PlaybackRecommendation: {
+            reasons: string[];
+            recommended_mode: components["schemas"]["PlaybackMode"];
+        };
+        /**
          * @description Allowed HTTP methods for presigned URL generation.
          * @enum {string}
          */
@@ -1112,6 +1337,25 @@ export interface components {
          * @enum {string}
          */
         SortOrder: "asc" | "desc";
+        /**
+         * @description Origin of a subtitle track (`embedded` in container vs `sidecar` S3 `.vtt`/`.srt` file).
+         * @enum {string}
+         */
+        SubtitleSource: "embedded" | "sidecar";
+        /** @description Embedded or sibling sidecar subtitle track descriptor. */
+        SubtitleTrackInfo: {
+            default: boolean;
+            extractable: boolean;
+            forced: boolean;
+            format: string;
+            id: string;
+            label: string;
+            language?: string | null;
+            sidecar_key?: string | null;
+            source: components["schemas"]["SubtitleSource"];
+            /** Format: int32 */
+            stream_index?: number | null;
+        };
         /** @description Runtime capabilities exposed by `GET /api/v1/system/capabilities` for UI feature gating. */
         SystemCapabilitiesResponse: {
             config_path: string;
@@ -1182,6 +1426,36 @@ export interface components {
             /** Format: double */
             fps?: number | null;
             video_codec?: string | null;
+        };
+        /** @description Video stream entry inside [`VideoTracksReport`]. */
+        VideoStreamInfo: {
+            /** Format: int64 */
+            bitrate_bps?: number | null;
+            browser_native: components["schemas"]["BrowserNativeSupport"];
+            codec_name: string;
+            color_transfer?: string | null;
+            /** Format: double */
+            fps?: number | null;
+            hdr: boolean;
+            /** Format: int32 */
+            height: number;
+            profile?: string | null;
+            /** Format: int32 */
+            stream_index: number;
+            /** Format: int32 */
+            width: number;
+        };
+        /** @description Full container, video, audio, subtitle, and chapter report returned by `GET .../video/tracks`. */
+        VideoTracksReport: {
+            audio_streams: components["schemas"]["AudioStreamInfo"][];
+            bucket: string;
+            chapters: components["schemas"]["ChapterInfo"][];
+            container: components["schemas"]["ContainerInfo"];
+            etag: string;
+            key: string;
+            playback_recommendation: components["schemas"]["PlaybackRecommendation"];
+            subtitle_tracks: components["schemas"]["SubtitleTrackInfo"][];
+            video_streams: components["schemas"]["VideoStreamInfo"][];
         };
     };
     responses: never;
@@ -2652,6 +2926,304 @@ export interface operations {
             };
         };
     };
+    create_hls_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+                /** @description Bucket name */
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateHlsSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description Reused existing deduplicated HLS session */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HlsSessionResponse"];
+                };
+            };
+            /** @description New HLS session ready for playback */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HlsSessionResponse"];
+                };
+            };
+            /** @description Access denied or transcoding disabled */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Video object not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unsupported container or codec */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    stream_video: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+                /** @description Bucket name */
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Full progressive video stream */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ranged video slice */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Video object not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Requested byte range not satisfiable */
+            416: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    head_video: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+                /** @description Bucket name */
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stream headers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ranged stream headers */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Video object not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Requested byte range not satisfiable */
+            416: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_video_subtitle: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+                /** @description Bucket name */
+                bucket: string;
+                /** @description Subtitle filename ending with .vtt (e.g. embedded-3.vtt) */
+                track_file: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description WebVTT subtitle track (text/vtt) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Subtitle unchanged */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Subtitle track or video not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Bitmap or unsupported subtitle codec */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_video_tracks: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+                /** @description Bucket name */
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Detected container streams, chapters, and sidecars */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoTracksReport"];
+                };
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Video object not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Video container unreadable or unsupported */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     set_default_profile: {
         parameters: {
             query?: never;
@@ -2766,6 +3338,100 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SystemCapabilitiesResponse"];
+                };
+            };
+        };
+    };
+    delete_hls_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description HLS session identifier */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description HLS session terminated and cleaned up */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description HLS session not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_hls_master_playlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description HLS session identifier */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description HLS master playlist */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description HLS session not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_hls_rendition_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description HLS session identifier */
+                session_id: string;
+                /** @description Rendition directory (e.g. v0, a0) */
+                rendition: string;
+                /** @description Playlist or media segment filename */
+                file: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description HLS playlist, init MP4, or CMAF media segment */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description HLS session or asset not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
         };

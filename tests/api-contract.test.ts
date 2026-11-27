@@ -12,15 +12,17 @@ describe('OpenAPI typed API contract', () => {
     type MediaThumbOp = paths['/api/v1/profiles/{profile_id}/buckets/{bucket}/media/thumbnail']['get'];
     type MediaMetaOp = paths['/api/v1/profiles/{profile_id}/buckets/{bucket}/media/metadata']['get'];
     type FolderCoverOp = paths['/api/v1/profiles/{profile_id}/buckets/{bucket}/media/folder-cover']['get'];
+    type VideoTracksOp = paths['/api/v1/profiles/{profile_id}/buckets/{bucket}/video/tracks']['get'];
+    type HlsCreateOp = paths['/api/v1/profiles/{profile_id}/buckets/{bucket}/video/hls/sessions']['post'];
     type PermReport = components['schemas']['BucketPermissionReport'];
     type ObjList = components['schemas']['ObjectListResponse'];
     type PaginationMeta = components['schemas']['PicasaPagination'];
-    type MediaMeta = components['schemas']['MediaMetadataResponse'];
-    type FolderCover = components['schemas']['FolderCoverResponse'];
-    type ThumbSizeSchema = components['schemas']['ThumbSize'];
     type ThumbSize = components['schemas']['ThumbSize'];
     type MediaMeta = components['schemas']['MediaMetadataResponse'];
     type FolderCover = components['schemas']['FolderCoverResponse'];
+    type VideoTracks = components['schemas']['VideoTracksReport'];
+    type HlsSession = components['schemas']['HlsSessionResponse'];
+    type PlaybackRec = components['schemas']['PlaybackRecommendation'];
 
     const expectedPaths: Array<keyof paths> = [
       '/healthz',
@@ -57,6 +59,13 @@ describe('OpenAPI typed API contract', () => {
       '/api/v1/profiles/{profile_id}/buckets/{bucket}/media/storyboard.vtt',
       '/api/v1/profiles/{profile_id}/buckets/{bucket}/media/storyboard.jpg',
       '/api/v1/profiles/{profile_id}/buckets/{bucket}/media/preview',
+      '/api/v1/profiles/{profile_id}/buckets/{bucket}/video/stream',
+      '/api/v1/profiles/{profile_id}/buckets/{bucket}/video/tracks',
+      '/api/v1/profiles/{profile_id}/buckets/{bucket}/video/subtitles/{track_file}',
+      '/api/v1/profiles/{profile_id}/buckets/{bucket}/video/hls/sessions',
+      '/api/v1/video/hls/{session_id}/master.m3u8',
+      '/api/v1/video/hls/{session_id}/{rendition}/{file}',
+      '/api/v1/video/hls/{session_id}',
     ];
 
     // Compile-time type assertions
@@ -66,15 +75,23 @@ describe('OpenAPI typed API contract', () => {
       ProfilesOp?,
       BucketPermsOp?,
       ObjectsOp?,
+      MediaThumbOp?,
+      MediaMetaOp?,
+      FolderCoverOp?,
+      VideoTracksOp?,
+      HlsCreateOp?,
       PermReport?,
       ObjList?,
       PaginationMeta?,
       ThumbSize?,
       MediaMeta?,
       FolderCover?,
+      VideoTracks?,
+      HlsSession?,
+      PlaybackRec?,
     ] = [];
     expect(_typeCheck).toEqual([]);
-    expect(expectedPaths).toHaveLength(34);
+    expect(expectedPaths).toHaveLength(41);
     expect(apiClient).toBeDefined();
   });
 
