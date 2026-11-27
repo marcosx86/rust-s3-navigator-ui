@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { apiClient, parseApiError, type ErrorEnvelope } from '../src/api/client';
-import type { paths } from '../src/api/schema';
+import type { components, paths } from '../src/api/schema';
 
 describe('OpenAPI typed API contract', () => {
   it('binds expected backend endpoints cleanly', () => {
     type HealthOp = paths['/healthz']['get'];
     type ReadyOp = paths['/readyz']['get'];
     type ProfilesOp = paths['/api/v1/profiles']['get'];
+    type BucketPermsOp = paths['/api/v1/profiles/{profile_id}/buckets/{bucket}/permissions']['get'];
+    type PermReport = components['schemas']['BucketPermissionReport'];
 
     const expectedPaths: Array<keyof paths> = [
       '/healthz',
@@ -17,12 +19,17 @@ describe('OpenAPI typed API contract', () => {
       '/api/v1/profiles/{profile_id}/default',
       '/api/v1/profiles/{profile_id}/test',
       '/api/v1/profiles/test-adhoc',
+      '/api/v1/profiles/{profile_id}/permissions',
+      '/api/v1/profiles/{profile_id}/buckets/{bucket}/permissions',
+      '/api/v1/profiles/{profile_id}/buckets/{bucket}/permissions/probe',
+      '/api/v1/profiles/{profile_id}/buckets/{bucket}/policy',
+      '/api/v1/profiles/{profile_id}/buckets/{bucket}/acl',
     ];
 
     // Compile-time type assertions
-    const _typeCheck: [HealthOp?, ReadyOp?, ProfilesOp?] = [];
+    const _typeCheck: [HealthOp?, ReadyOp?, ProfilesOp?, BucketPermsOp?, PermReport?] = [];
     expect(_typeCheck).toEqual([]);
-    expect(expectedPaths).toHaveLength(8);
+    expect(expectedPaths).toHaveLength(13);
     expect(apiClient).toBeDefined();
   });
 

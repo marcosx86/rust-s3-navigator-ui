@@ -52,6 +52,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profiles/{profile_id}/buckets/{bucket}/acl": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inspect bucket or object ACL grants (when supported and permitted). */
+        get: operations["get_bucket_or_object_acl"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/buckets/{bucket}/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Evaluate effective bucket, prefix, and object capabilities using Layers 1 & 2. */
+        get: operations["get_bucket_permissions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/buckets/{bucket}/permissions/probe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Explicitly re-evaluate permissions with optional safe multipart write probe (Layer 3). */
+        post: operations["probe_bucket_permissions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/buckets/{bucket}/policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inspect raw IAM bucket policy and public-access status (read-only). */
+        get: operations["get_bucket_policy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/profiles/{profile_id}/default": {
         parameters: {
             query?: never;
@@ -62,6 +130,23 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["set_default_profile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Evaluate service-level capabilities (`list_buckets`, `create_bucket`) for a profile. */
+        get: operations["get_service_permissions"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -139,6 +224,22 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description Single parsed S3 ACL grant entry. */
+        AclGrantInfo: {
+            grantee: string;
+            grantee_type: string;
+            permission: string;
+        };
+        /** @description Response for `GET .../buckets/{bucket}/acl`. */
+        AclResponse: {
+            bucket: string;
+            grants?: components["schemas"]["AclGrantInfo"][];
+            key?: string | null;
+            note?: string | null;
+            owner_display_name?: string | null;
+            owner_id?: string | null;
+            supported: boolean;
+        };
         /** @description Request payload for testing unsaved connection settings before saving. */
         AdhocTestProfileRequest: {
             access_key_id?: string | null;
@@ -164,6 +265,56 @@ export interface components {
             secret_access_key?: string | null;
             session_token?: string | null;
         };
+        /** @description Full bucket + prefix/object effective capability report. */
+        BucketPermissionReport: {
+            acl_evaluated: boolean;
+            bucket: string;
+            capabilities: {
+                [key: string]: components["schemas"]["CapabilityDecision"];
+            };
+            effective_prefix: string;
+            /** Format: date-time */
+            evaluated_at: string;
+            key?: string | null;
+            policy_evaluated: boolean;
+            prefix: string;
+            profile_id: string;
+            summary_badge: components["schemas"]["PermissionSummaryBadge"];
+            write_probe_executed: boolean;
+        };
+        /** @description Response for `GET .../buckets/{bucket}/policy`. */
+        BucketPolicyResponse: {
+            bucket: string;
+            error_if_denied?: string | null;
+            has_policy: boolean;
+            is_public?: boolean | null;
+            public_access_block?: components["schemas"]["PublicAccessBlockInfo"] | null;
+            raw_json?: unknown;
+        };
+        /** @description Decision entry returned for each capability in permission reports. */
+        CapabilityDecision: {
+            /** Format: date-time */
+            checked_at: string;
+            reason: string;
+            s3_actions: string[];
+            source: components["schemas"]["CapabilitySource"];
+            status: components["schemas"]["CapabilityStatus"];
+        };
+        /**
+         * @description Complete capability taxonomy tracked across service, bucket, and prefix/object scopes.
+         * @enum {string}
+         */
+        CapabilityKey: "list_buckets" | "create_bucket" | "head_bucket" | "list_objects" | "get_bucket_location" | "get_bucket_versioning" | "get_bucket_policy" | "get_bucket_acl" | "get_bucket_cors" | "list_multipart_uploads" | "read_object" | "read_object_tags" | "read_object_acl" | "presign_get" | "write_object" | "write_object_tags" | "delete_object" | "abort_multipart_upload" | "copy_object" | "rename_or_move" | "presign_put";
+        /**
+         * @description Origin that produced a [`CapabilityDecision`].
+         * @enum {string}
+         */
+        CapabilitySource: "policy" | "acl" | "probe" | "write_probe" | "derived" | "observed_error" | "default_anonymous";
+        /**
+         * @description Effective authorization outcome for a capability.
+         * @enum {string}
+         */
+        CapabilityStatus: "allowed" | "denied" | "unknown" | "unsupported";
         /**
          * @description S3 SDK checksum calculation and validation policy.
          * @enum {string}
@@ -226,6 +377,18 @@ export interface components {
             status: string;
             version: string;
         };
+        /** @description Request payload for `POST .../permissions/probe`. */
+        PermissionProbeRequest: {
+            force_refresh?: boolean;
+            include_write_probe?: boolean;
+            key?: string | null;
+            prefix?: string | null;
+        };
+        /**
+         * @description Summary badge classification for a bucket/prefix capability matrix.
+         * @enum {string}
+         */
+        PermissionSummaryBadge: "read-write" | "read-only" | "write-only" | "list-only" | "restricted";
         /** @description List of profiles and active default profile identifier. */
         ProfileListResponse: {
             default_profile_id?: string | null;
@@ -283,6 +446,13 @@ export interface components {
             resolved_endpoint?: string | null;
             warnings?: string[];
         };
+        /** @description Public Access Block flags attached to a bucket, when supported and readable. */
+        PublicAccessBlockInfo: {
+            block_public_acls: boolean;
+            block_public_policy: boolean;
+            ignore_public_acls: boolean;
+            restrict_public_buckets: boolean;
+        };
         /** @description Response returned by `GET /readyz`. */
         ReadyResponse: {
             cache_dir_writable: boolean;
@@ -292,6 +462,17 @@ export interface components {
             ffprobe_version?: string | null;
             status: string;
             version: string;
+        };
+        /** @description Service-level permission evaluation report (`GET /api/v1/profiles/{profile_id}/permissions`). */
+        ServicePermissionReport: {
+            anonymous: boolean;
+            capabilities: {
+                [key: string]: components["schemas"]["CapabilityDecision"];
+            };
+            /** Format: date-time */
+            evaluated_at: string;
+            notes?: string[];
+            profile_id: string;
         };
         /** @description Runtime capabilities exposed by `GET /api/v1/system/capabilities` for UI feature gating. */
         SystemCapabilitiesResponse: {
@@ -558,6 +739,179 @@ export interface operations {
             };
         };
     };
+    get_bucket_or_object_acl: {
+        parameters: {
+            query?: {
+                key?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+                /** @description Target bucket name */
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Parsed ACL grants or unsupported status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AclResponse"];
+                };
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Profile not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_bucket_permissions: {
+        parameters: {
+            query?: {
+                prefix?: string | null;
+                key?: string | null;
+                refresh?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+                /** @description Target bucket name */
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Effective bucket/prefix capability matrix */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BucketPermissionReport"];
+                };
+            };
+            /** @description Access denied (e.g., outside root_prefix) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Profile not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    probe_bucket_permissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+                /** @description Target bucket name */
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermissionProbeRequest"];
+            };
+        };
+        responses: {
+            /** @description Refreshed bucket capability matrix */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BucketPermissionReport"];
+                };
+            };
+            /** @description Access denied (e.g., outside root_prefix) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Profile not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_bucket_policy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+                /** @description Target bucket name */
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bucket policy inspection */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BucketPolicyResponse"];
+                };
+            };
+            /** @description Profile not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     set_default_profile: {
         parameters: {
             query?: never;
@@ -577,6 +931,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProfileResponse"];
+                };
+            };
+            /** @description Profile not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_service_permissions: {
+        parameters: {
+            query?: {
+                refresh?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Service-level permission report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServicePermissionReport"];
                 };
             };
             /** @description Profile not found */
