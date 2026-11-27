@@ -103,6 +103,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profiles/{profile_id}/buckets/{bucket}/media/folder-cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resolve up to 4 image/video items for rendering a classic Google Picasa 2x2 folder collage cover (`?prefix=...`). */
+        get: operations["get_folder_cover"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/buckets/{bucket}/media/metadata": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Extract structured media dimensions, video probe info, and camera EXIF metadata (`?key=...&include_gps=...`). */
+        get: operations["get_media_metadata"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/buckets/{bucket}/media/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stream full-resolution image or audio preview inline with ETag caching, Range support, and SVG sandboxing (`?key=...`). */
+        get: operations["preview_media"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/buckets/{bucket}/media/storyboard.jpg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Generate or retrieve tiled JPEG hover timeline storyboard sprite (`?key=...`). */
+        get: operations["get_storyboard_jpg"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/buckets/{bucket}/media/storyboard.vtt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Generate or retrieve WebVTT hover timeline storyboard cue sheet (`?key=...`). */
+        get: operations["get_storyboard_vtt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/buckets/{bucket}/media/thumbnail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Generate or retrieve a cached WebP/JPEG thumbnail (with EXIF orientation baked) for an image or video (`?key=...&size=sm|md|lg`). */
+        get: operations["get_media_thumbnail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/profiles/{profile_id}/buckets/{bucket}/multipart/initiate": {
         parameters: {
             query?: never;
@@ -690,6 +792,41 @@ export interface components {
         ErrorEnvelope: {
             error: components["schemas"]["ErrorBody"];
         };
+        /**
+         * @description Structured photographic EXIF summary extracted from image headers.
+         *
+         *     GPS coordinates are omitted unless explicitly requested via `include_gps=true`.
+         */
+        ExifMetadata: {
+            aperture?: string | null;
+            camera_make?: string | null;
+            camera_model?: string | null;
+            /** Format: double */
+            focal_length_mm?: number | null;
+            /** Format: double */
+            gps_latitude?: number | null;
+            /** Format: double */
+            gps_longitude?: number | null;
+            /** Format: int32 */
+            iso?: number | null;
+            lens_model?: string | null;
+            shutter_speed?: string | null;
+            taken_at?: string | null;
+        };
+        /** @description Single media cover entry used in classic 2x2 Picasa folder collages. */
+        FolderCoverItem: {
+            etag?: string | null;
+            key: string;
+            media_kind: components["schemas"]["MediaKind"];
+            thumbnail_url: string;
+        };
+        /** @description Response returned by `GET .../media/folder-cover`. */
+        FolderCoverResponse: {
+            bucket: string;
+            effective_prefix: string;
+            items: components["schemas"]["FolderCoverItem"][];
+            prefix: string;
+        };
         /** @description Response returned by `GET /healthz`. */
         HealthResponse: {
             status: string;
@@ -705,6 +842,25 @@ export interface components {
          * @enum {string}
          */
         MediaKind: "folder" | "image" | "video" | "audio" | "other";
+        /** @description Response payload returned by `GET .../media/metadata`. */
+        MediaMetadataResponse: {
+            bucket: string;
+            content_type: string;
+            etag?: string | null;
+            exif?: components["schemas"]["ExifMetadata"] | null;
+            format?: string | null;
+            /** Format: int32 */
+            height?: number | null;
+            key: string;
+            media_kind: components["schemas"]["MediaKind"];
+            /** Format: int32 */
+            orientation?: number | null;
+            /** Format: int64 */
+            size: number;
+            video?: components["schemas"]["VideoMetadataSummary"] | null;
+            /** Format: int32 */
+            width?: number | null;
+        };
         /** @description Request body for `POST .../objects/move`. */
         MoveObjectRequest: {
             destination_key: string;
@@ -972,6 +1128,11 @@ export interface components {
             version: string;
         };
         /**
+         * @description Discrete thumbnail bounding-box size buckets (`specs/04` Section 3).
+         * @enum {string}
+         */
+        ThumbSize: "sm" | "md" | "lg";
+        /**
          * @description Payload for updating an existing profile (`PUT /api/v1/profiles/{profile_id}`).
          *
          *     Omitting `secret_access_key` (`None`) preserves the stored secret; passing `Some("")` clears it.
@@ -1009,6 +1170,18 @@ export interface components {
             /** Format: int64 */
             size?: number | null;
             version_id?: string | null;
+        };
+        /** @description Condensed `ffprobe` stream summary returned on `/media/metadata` for videos. */
+        VideoMetadataSummary: {
+            audio_codec?: string | null;
+            /** Format: int64 */
+            bitrate_bps?: number | null;
+            /** Format: double */
+            duration_secs?: number | null;
+            format_name?: string | null;
+            /** Format: double */
+            fps?: number | null;
+            video_codec?: string | null;
         };
     };
     responses: never;
@@ -1345,6 +1518,346 @@ export interface operations {
             };
             /** @description Invalid folder name */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_folder_cover: {
+        parameters: {
+            query?: {
+                prefix?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+                /** @description Bucket name */
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Up to 4 media cover thumbnails under prefix */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FolderCoverResponse"];
+                };
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_media_metadata: {
+        parameters: {
+            query: {
+                key: string;
+                include_gps?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+                /** @description Bucket name */
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Structured image/video metadata */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaMetadataResponse"];
+                };
+            };
+            /** @description Metadata unchanged (If-None-Match matched) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Object not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    preview_media: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+                /** @description Bucket name */
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Inline media preview stream */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Partial inline media preview stream */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Preview unchanged */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Object not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Requested byte range not satisfiable */
+            416: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_storyboard_jpg: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+                /** @description Bucket name */
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description JPEG tiled storyboard sprite sheet */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Storyboard JPEG unchanged */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Object not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Object is not a supported video */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_storyboard_vtt: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+                /** @description Bucket name */
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description WebVTT storyboard cue sheet with #xywh= sprite coordinates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Storyboard VTT unchanged */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Object not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Object is not a supported video */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_media_thumbnail: {
+        parameters: {
+            query: {
+                key: string;
+                size?: components["schemas"]["ThumbSize"] | null;
+            };
+            header?: never;
+            path: {
+                /** @description Profile identifier */
+                profile_id: string;
+                /** @description Bucket name */
+                bucket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Generated or cached media thumbnail (image/webp, image/jpeg, or sandboxed SVG) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Thumbnail unchanged (If-None-Match matched) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Object not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Image exceeds max_image_thumb_bytes ceiling */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Media type unsupported for thumbnails */
+            415: {
                 headers: {
                     [name: string]: unknown;
                 };

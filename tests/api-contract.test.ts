@@ -9,9 +9,18 @@ describe('OpenAPI typed API contract', () => {
     type ProfilesOp = paths['/api/v1/profiles']['get'];
     type BucketPermsOp = paths['/api/v1/profiles/{profile_id}/buckets/{bucket}/permissions']['get'];
     type ObjectsOp = paths['/api/v1/profiles/{profile_id}/buckets/{bucket}/objects']['get'];
+    type MediaThumbOp = paths['/api/v1/profiles/{profile_id}/buckets/{bucket}/media/thumbnail']['get'];
+    type MediaMetaOp = paths['/api/v1/profiles/{profile_id}/buckets/{bucket}/media/metadata']['get'];
+    type FolderCoverOp = paths['/api/v1/profiles/{profile_id}/buckets/{bucket}/media/folder-cover']['get'];
     type PermReport = components['schemas']['BucketPermissionReport'];
     type ObjList = components['schemas']['ObjectListResponse'];
     type PaginationMeta = components['schemas']['PicasaPagination'];
+    type MediaMeta = components['schemas']['MediaMetadataResponse'];
+    type FolderCover = components['schemas']['FolderCoverResponse'];
+    type ThumbSizeSchema = components['schemas']['ThumbSize'];
+    type ThumbSize = components['schemas']['ThumbSize'];
+    type MediaMeta = components['schemas']['MediaMetadataResponse'];
+    type FolderCover = components['schemas']['FolderCoverResponse'];
 
     const expectedPaths: Array<keyof paths> = [
       '/healthz',
@@ -42,6 +51,12 @@ describe('OpenAPI typed API contract', () => {
       '/api/v1/profiles/{profile_id}/buckets/{bucket}/objects/delete-batch',
       '/api/v1/profiles/{profile_id}/buckets/{bucket}/object/tags',
       '/api/v1/profiles/{profile_id}/buckets/{bucket}/object/presign',
+      '/api/v1/profiles/{profile_id}/buckets/{bucket}/media/thumbnail',
+      '/api/v1/profiles/{profile_id}/buckets/{bucket}/media/metadata',
+      '/api/v1/profiles/{profile_id}/buckets/{bucket}/media/folder-cover',
+      '/api/v1/profiles/{profile_id}/buckets/{bucket}/media/storyboard.vtt',
+      '/api/v1/profiles/{profile_id}/buckets/{bucket}/media/storyboard.jpg',
+      '/api/v1/profiles/{profile_id}/buckets/{bucket}/media/preview',
     ];
 
     // Compile-time type assertions
@@ -54,9 +69,12 @@ describe('OpenAPI typed API contract', () => {
       PermReport?,
       ObjList?,
       PaginationMeta?,
+      ThumbSize?,
+      MediaMeta?,
+      FolderCover?,
     ] = [];
     expect(_typeCheck).toEqual([]);
-    expect(expectedPaths).toHaveLength(28);
+    expect(expectedPaths).toHaveLength(34);
     expect(apiClient).toBeDefined();
   });
 
