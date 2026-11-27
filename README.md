@@ -10,12 +10,12 @@ Built with **React 19**, **TypeScript**, **Tailwind CSS v4**, **TanStack Query v
 
 | Feature Area | Spec | Status |
 | :--- | :--- | :--- |
-| **OpenAPI-typed API layer & error handling** | [`specs/00`](../rust-s3-navigator/specs/00-repository-and-toolchain.md), [`specs/06`](../rust-s3-navigator/specs/06-ui-navigator-and-picasa-gallery.md) | **Implemented & tested** |
-| **Connection Profile Switcher & Persistent Form** (provider presets, `CLI`/`ENV`/`.env` override badges, TLS/checksum options, secret-preserving updates, ad-hoc connection test) | [`specs/06`](../rust-s3-navigator/specs/06-ui-navigator-and-picasa-gallery.md) | **Implemented & tested** |
-| **Permission Engine Inspector & Inline Gating** (Capabilities/Policy/ACL tabs, opt-in write probe, automatic `403 S3_ACCESS_DENIED` invalidation, disabled controls with reason tooltips) | [`specs/06`](../rust-s3-navigator/specs/06-ui-navigator-and-picasa-gallery.md) | **Implemented & tested** |
-| **Google Picasa Gallery & Browser** (numbered pagination + ellipses + URL state sync, continuous `120–360px` zoom slider mapped to `sm`/`md`/`lg` thumbnails, 2x2 folder collages, List/Gallery view toggle) | [`specs/06`](../rust-s3-navigator/specs/06-ui-navigator-and-picasa-gallery.md) | **Implemented & tested** |
-| **Media Lightbox & Object Operations** (zoom/pan, bottom filmstrip, EXIF + S3 metadata inspector, direct `<= 16 MiB` & concurrent `8 MiB` multipart upload queue, batch actions, copy/move, recursive folder delete guard, tags, presign) | [`specs/06`](../rust-s3-navigator/specs/06-ui-navigator-and-picasa-gallery.md) | **Implemented & tested** |
-| **YouTube-Grade Browser-Native Video Player** (buffer bar, Stats for Nerds, precision speed / hold-`Spacebar` 2x, A-B/playlist loop, `hls.js` MSE & track/subtitle selectors) | [`specs/07`](../rust-s3-navigator/specs/07-ui-youtube-grade-video-player.md) | **Planned next** *(backend endpoints ready in `specs/05`)* |
+| **OpenAPI-typed API layer, Nginx proxy & CI** | [`specs/00`](specs/00-ui-toolchain-and-container.md) | **Implemented & tested** |
+| **Connection Profile Switcher & Persistent Form** (provider presets, `CLI`/`ENV`/`.env` override badges, TLS/checksum options, secret-preserving updates, ad-hoc connection test) | [`specs/01`](specs/01-navigator-and-picasa-gallery.md) | **Implemented & tested** |
+| **Permission Engine Inspector & Inline Gating** (Capabilities/Policy/ACL tabs, opt-in write probe, automatic `403 S3_ACCESS_DENIED` invalidation, disabled controls with reason tooltips) | [`specs/01`](specs/01-navigator-and-picasa-gallery.md) | **Implemented & tested** |
+| **Google Picasa Gallery & Browser** (numbered pagination + ellipses + URL state sync, continuous `120–360px` zoom slider mapped to `sm`/`md`/`lg` thumbnails, 2x2 folder collages, List/Gallery view toggle) | [`specs/01`](specs/01-navigator-and-picasa-gallery.md) | **Implemented & tested** |
+| **Media Lightbox & Object Operations** (zoom/pan, bottom filmstrip, EXIF + S3 metadata inspector, direct `<= 16 MiB` & concurrent `8 MiB` multipart upload queue, batch actions, copy/move, recursive folder delete guard, tags, presign) | [`specs/01`](specs/01-navigator-and-picasa-gallery.md) | **Implemented & tested** |
+| **YouTube-Grade Browser-Native Video Player** (buffer bar, Stats for Nerds, precision speed / hold-`Spacebar` 2x, A-B/playlist loop, `hls.js` MSE & track/subtitle selectors) | [`specs/02`](specs/02-youtube-grade-video-player.md) | **Planned next** *(backend endpoints ready in [`../rust-s3-navigator/specs/05`](../rust-s3-navigator/specs/05-video-streaming-and-tracks.md))* |
 
 ---
 
@@ -73,11 +73,15 @@ Built with **React 19**, **TypeScript**, **Tailwind CSS v4**, **TanStack Query v
 
 ```text
 rust-s3-navigator-ui/
+├── SPEC.md                           # UI architecture, Spec-to-Code map, non-negotiables & CI conventions
+├── GEMINI.md                         # UI spec-driven workflow, testing & commit rules
+├── specs/                            # UI specifications (00-toolchain, 01-gallery, 02-video-player)
 ├── index.html                        # Pre-paint light/dark script + app mount point
 ├── package.json / pnpm-lock.yaml     # Node 22 + pnpm scripts & dependencies
 ├── vite.config.ts                    # Vite dev proxy (/api, /healthz, /readyz) + Vitest jsdom config
 ├── playwright.config.ts              # Chromium Playwright config (single-worker, headless)
 ├── Dockerfile / nginx.conf           # Multi-stage Vite build -> nginx:1.27-alpine streaming reverse proxy
+├── .github/workflows/ci.yml          # Typecheck/lint/test/build + multi-arch GHCR Docker publish
 ├── src/
 │   ├── main.tsx / index.css / App.tsx# React Query provider, Tailwind v4 theme setup, workspace shell
 │   ├── api/                          # OpenAPI schema types, openapi-fetch client, URL builders, ErrorEnvelope
@@ -178,10 +182,11 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/path/to/chromium pnpm run test:e2e
 
 ---
 
-## Canonical Specs & Contribution Workflow
+## Specifications & Contribution Workflow
 
-All behavioral contracts and architecture rules are documented in the sibling repository:
-- [`../rust-s3-navigator/SPEC.md`](../rust-s3-navigator/SPEC.md)
-- [`../rust-s3-navigator/specs/06-ui-navigator-and-picasa-gallery.md`](../rust-s3-navigator/specs/06-ui-navigator-and-picasa-gallery.md)
-- [`../rust-s3-navigator/specs/07-ui-youtube-grade-video-player.md`](../rust-s3-navigator/specs/07-ui-youtube-grade-video-player.md)
-- [GEMINI.md](GEMINI.md) — spec-first changes, mandatory test verification (`typecheck`, `lint`, `test`, `build`), and clean Conventional Commits without build/test artifacts (`dist/`, `playwright-report/`, `test-results/`, `.env`).
+- UI Architecture: [SPEC.md](SPEC.md)
+- UI Toolchain & Container: [`specs/00-ui-toolchain-and-container.md`](specs/00-ui-toolchain-and-container.md)
+- UI Navigator & Picasa Gallery: [`specs/01-navigator-and-picasa-gallery.md`](specs/01-navigator-and-picasa-gallery.md)
+- YouTube-Grade Video Player (Planned): [`specs/02-youtube-grade-video-player.md`](specs/02-youtube-grade-video-player.md)
+- Backend API & Architecture: [`../rust-s3-navigator/SPEC.md`](../rust-s3-navigator/SPEC.md)
+- Contribution & testing rules: [GEMINI.md](GEMINI.md)
