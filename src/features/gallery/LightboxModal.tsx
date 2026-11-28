@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Camera,
@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Download,
   File as FileIcon,
+  Film,
   Info,
   Link2,
   Maximize2,
@@ -26,6 +27,8 @@ import {
   type NavItem,
 } from '../../api/client';
 import { formatBytes, formatDate } from '../../components/format';
+import { useSettings } from '../../components/SettingsProvider';
+import { isEditableTarget } from '../../hooks/useKeyboardShortcuts';
 import { badgeStyle } from '../permissions/helpers';
 import type { ObjectActionGates } from './MediaCard';
 
@@ -36,6 +39,7 @@ interface LightboxModalProps {
   pageMediaItems: NavItem[];
   gates: ObjectActionGates;
   permissions?: BucketPermissionReport | null;
+  shortcutsSuppressed?: boolean;
   onSelectItem: (item: NavItem) => void;
   onClose: () => void;
   onOpenTags: (item: NavItem) => void;
@@ -45,12 +49,50 @@ interface LightboxModalProps {
 export function LightboxModal(props: LightboxModalProps) {
   if (!props.activeItem) return null;
   return (
-    <LightboxContent
-      key={props.activeItem.key}
+    <LightboxSession
       {...props}
       activeItem={props.activeItem}
     />
   );
+}
+
+function LightboxSession(
+  props: Omit<LightboxModalProps, 'activeItem'> & { activeItem: NavItem },
+) {
+  const { settings } = useSettings();
+  const [preservedZoom, setPreservedZoom] = useState(1);
+  const [filmstripOverride, setFilmstripOverride] = useState<boolean | null>(null);
+
+  const showFilmstrip =
+    props.pageMediaItems.length > 1 &&
+    (filmstripOverride ?? settings.lightboxFilmstrip === 'auto');
+
+  const handleToggleFilmstrip = useCallback(() => {
+    setFilmstripOverride((prev) => {
+      const current = prev ?? settings.lightboxFilmstrip === 'auto';
+      return !current;
+    });
+  }, [settings.lightboxFilmstrip]);
+
+  return (
+    <LightboxContent
+      key={props.activeItem.key}
+      {...props}
+      initialZoom={preservedZoom}
+      showFilmstrip={showFilmstrip}
+      onZoomChange={setPreservedZoom}
+      onToggleFilmstrip={handleToggleFilmstrip}
+    />
+  );
+}
+
+interface LightboxContentProps
+  extends Omit<LightboxModalProps, 'activeItem'> {
+  activeItem: NavItem;
+  initialZoom: number;
+  showFilmstrip: boolean;
+  onZoomChange: (zoom: number) => void;
+  onToggleFilmstrip: () => void;
 }
 
 function LightboxContent({
@@ -60,14 +102,29 @@ function LightboxContent({
   pageMediaItems,
   gates,
   permissions,
+  shortcutsSuppressed = false,
+  initialZoom,
+  showFilmstrip,
+  onZoomChange,
+  onToggleFilmstrip,
   onSelectItem,
   onClose,
   onOpenTags,
   onOpenPresign,
-}: Omit<LightboxModalProps, 'activeItem'> & { activeItem: NavItem }) {
-  const [inspectorOpen, setInspectorOpen] = useState(true);
-  const [includeGps, setIncludeGps] = useState(false);
-  const [zoom, setZoom] = useState(1);
+}: LightboxContentProps) {
+  const { settings, updateSettings } = useSettings();
+
+  const [inspectorOpen, setInspectorOpen] = useState<boolean>(() => {
+    if (settings.inspectorOnNavigate === 'always_show') return true;
+    if (settings.inspectorOnNavigate === 'always_hide') return false;
+    return settings.lastInspectorOpen;
+  });
+  const [includeGps, setIncludeGps] = useState<boolean>(
+    () => settings.includeExifGpsByDefault,
+  );
+  const [zoom, setZoom] = useState<number>(() =>
+    settings.imageZoomOnNavigate === 'keep' ? initialZoom : 1,
+  );
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
   const dragOrigin = useRef({ x: 0, y: 0 });
@@ -75,6 +132,20 @@ function LightboxContent({
 
   const activeKey = activeItem.key;
   const currentIdx = pageMediaItems.findIndex((i) => i.key === activeKey);
+
+  const toggleInspector = useCallback(() => {
+    const next = !inspectorOpen;
+    setInspectorOpen(next);
+    updateSettings({ lastInspectorOpen: next });
+  }, [inspectorOpen, updateSettings]);
+
+  const applyZoom = useCallback(
+    (nextZoom: number) => {
+      setZoom(nextZoom);
+      onZoomChange(nextZoom);
+    },
+    [onZoomChange],
+  );
 
   useEffect(() => {
     activeThumbRef.current?.scrollIntoView({
@@ -84,44 +155,99 @@ function LightboxContent({
     });
   }, [activeKey]);
 
+  const previewUrl = buildPreviewUrl(profileId, bucket, activeItem.key);
+  const downloadUrl = buildDownloadUrl(profileId, bucket, activeItem.key);
+  const streamUrl = buildVideoStreamUrl(profileId, bucket, activeItem.key);
+  const posterUrl = buildThumbnailUrl(profileId, bucket, activeItem.key, 'lg');
+
   useEffect(() => {
-    if (!activeItem) return;
+    if (!activeItem || shortcutsSuppressed) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
+      if (isEditableTarget(e.target)) return;
 
       if (e.key === 'Escape') {
         onClose();
-      } else if (e.key === 'ArrowLeft' && currentIdx > 0) {
+        return;
+      }
+
+      if (!settings.enableKeyboardShortcuts) return;
+
+      const hasMod = e.ctrlKey || e.metaKey || e.altKey;
+      if (hasMod) return;
+
+      const lower = e.key.toLowerCase();
+
+      if (e.shiftKey) {
+        if (lower === 'f' && pageMediaItems.length > 1) {
+          e.preventDefault();
+          onToggleFilmstrip();
+        } else if (lower === 't' && !gates.readTags.isDenied) {
+          e.preventDefault();
+          onOpenTags(activeItem);
+        } else if (lower === 's' && !gates.presignGet.isDenied) {
+          e.preventDefault();
+          onOpenPresign(activeItem);
+        }
+        return;
+      }
+
+      if (e.key === 'ArrowLeft' && currentIdx > 0) {
+        e.preventDefault();
         onSelectItem(pageMediaItems[currentIdx - 1]);
       } else if (
         e.key === 'ArrowRight' &&
         currentIdx >= 0 &&
         currentIdx < pageMediaItems.length - 1
       ) {
+        e.preventDefault();
         onSelectItem(pageMediaItems[currentIdx + 1]);
-      } else if (e.key === 'i' || e.key === 'I') {
-        setInspectorOpen((v) => !v);
-      } else if (e.key === '+' || e.key === '=') {
-        setZoom((z) => Math.min(5, Number((z * 1.25).toFixed(2))));
-      } else if (e.key === '-') {
-        setZoom((z) => Math.max(0.25, Number((z / 1.25).toFixed(2))));
-      } else if (e.key === '0') {
-        setZoom(1);
+      } else if (e.key === 'Home' && pageMediaItems.length > 0) {
+        e.preventDefault();
+        onSelectItem(pageMediaItems[0]);
+      } else if (e.key === 'End' && pageMediaItems.length > 0) {
+        e.preventDefault();
+        onSelectItem(pageMediaItems[pageMediaItems.length - 1]);
+      } else if (lower === 'i') {
+        e.preventDefault();
+        toggleInspector();
+      } else if (lower === 'd' && !gates.read.isDenied) {
+        e.preventDefault();
+        const a = document.createElement('a');
+        a.href = downloadUrl;
+        a.download = activeItem.name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      } else if ((e.key === '+' || e.key === '=') && activeItem.media_kind === 'image') {
+        applyZoom(Math.min(5, Number((zoom * 1.25).toFixed(2))));
+      } else if (e.key === '-' && activeItem.media_kind === 'image') {
+        applyZoom(Math.max(0.25, Number((zoom / 1.25).toFixed(2))));
+      } else if (e.key === '0' && activeItem.media_kind === 'image') {
+        applyZoom(1);
         setPan({ x: 0, y: 0 });
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeItem, currentIdx, onClose, onSelectItem, pageMediaItems]);
+  }, [
+    activeItem,
+    applyZoom,
+    currentIdx,
+    downloadUrl,
+    gates.presignGet.isDenied,
+    gates.read.isDenied,
+    gates.readTags.isDenied,
+    onClose,
+    onOpenPresign,
+    onOpenTags,
+    onSelectItem,
+    onToggleFilmstrip,
+    pageMediaItems,
+    settings.enableKeyboardShortcuts,
+    shortcutsSuppressed,
+    toggleInspector,
+    zoom,
+  ]);
 
   const mediaMetaQuery = useQuery({
     queryKey: ['media-meta', profileId, bucket, activeKey, includeGps],
@@ -174,13 +300,10 @@ function LightboxContent({
     },
   });
 
-  const previewUrl = buildPreviewUrl(profileId, bucket, activeItem.key);
-  const downloadUrl = buildDownloadUrl(profileId, bucket, activeItem.key);
-  const streamUrl = buildVideoStreamUrl(profileId, bucket, activeItem.key);
-  const posterUrl = buildThumbnailUrl(profileId, bucket, activeItem.key, 'lg');
   const mediaMeta = mediaMetaQuery.data;
   const exif = mediaMeta?.exif;
   const summaryBadge = badgeStyle(permissions?.summary_badge);
+  const hints = settings.showShortcutHints;
 
   return (
     <div
@@ -205,7 +328,8 @@ function LightboxContent({
               <button
                 type="button"
                 aria-label="Zoom out"
-                onClick={() => setZoom((z) => Math.max(0.25, Number((z / 1.25).toFixed(2))))}
+                title={hints ? 'Zoom out (-)' : 'Zoom out'}
+                onClick={() => applyZoom(Math.max(0.25, Number((zoom / 1.25).toFixed(2))))}
                 className="rounded p-1 text-slate-300 hover:bg-slate-800"
               >
                 <ZoomOut className="h-4 w-4" />
@@ -216,7 +340,8 @@ function LightboxContent({
               <button
                 type="button"
                 aria-label="Zoom in"
-                onClick={() => setZoom((z) => Math.min(5, Number((z * 1.25).toFixed(2))))}
+                title={hints ? 'Zoom in (+)' : 'Zoom in'}
+                onClick={() => applyZoom(Math.min(5, Number((zoom * 1.25).toFixed(2))))}
                 className="rounded p-1 text-slate-300 hover:bg-slate-800"
               >
                 <ZoomIn className="h-4 w-4" />
@@ -224,9 +349,9 @@ function LightboxContent({
               <button
                 type="button"
                 aria-label="Fit to screen"
-                title="Reset zoom (0)"
+                title={hints ? 'Reset zoom (0)' : 'Reset zoom'}
                 onClick={() => {
-                  setZoom(1);
+                  applyZoom(1);
                   setPan({ x: 0, y: 0 });
                 }}
                 className="rounded p-1 text-slate-300 hover:bg-slate-800"
@@ -239,7 +364,13 @@ function LightboxContent({
           <a
             href={gates.read.isDenied ? undefined : downloadUrl}
             aria-disabled={gates.read.isDenied}
-            title={gates.read.isDenied ? gates.read.tooltip : 'Download object'}
+            title={
+              gates.read.isDenied
+                ? gates.read.tooltip
+                : hints
+                  ? 'Download object (D)'
+                  : 'Download object'
+            }
             onClick={(e) => {
               if (gates.read.isDenied) e.preventDefault();
             }}
@@ -253,7 +384,13 @@ function LightboxContent({
             type="button"
             disabled={gates.presignGet.isDenied}
             aria-disabled={gates.presignGet.isDenied}
-            title={gates.presignGet.isDenied ? gates.presignGet.tooltip : 'Presign URL'}
+            title={
+              gates.presignGet.isDenied
+                ? gates.presignGet.tooltip
+                : hints
+                  ? 'Presign URL (Shift+S)'
+                  : 'Presign URL'
+            }
             onClick={() => onOpenPresign(activeItem)}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-medium hover:bg-slate-800 disabled:opacity-45"
           >
@@ -261,11 +398,28 @@ function LightboxContent({
             <span className="hidden sm:inline">Presign</span>
           </button>
 
+          {pageMediaItems.length > 1 && (
+            <button
+              type="button"
+              onClick={onToggleFilmstrip}
+              aria-pressed={showFilmstrip}
+              title={hints ? 'Toggle Filmstrip (Shift+F)' : 'Toggle Filmstrip'}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${
+                showFilmstrip
+                  ? 'border-sky-500 bg-sky-600/20 text-sky-300'
+                  : 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800'
+              }`}
+            >
+              <Film className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">Filmstrip</span>
+            </button>
+          )}
+
           <button
             type="button"
-            onClick={() => setInspectorOpen((v) => !v)}
+            onClick={toggleInspector}
             aria-pressed={inspectorOpen}
-            title="Toggle Inspector Panel (I)"
+            title={hints ? 'Toggle Inspector Panel (I)' : 'Toggle Inspector Panel'}
             className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${
               inspectorOpen
                 ? 'border-sky-500 bg-sky-600/20 text-sky-300'
@@ -280,6 +434,7 @@ function LightboxContent({
             type="button"
             onClick={onClose}
             aria-label="Close lightbox"
+            title={hints ? 'Close (Esc)' : 'Close'}
             className="rounded-lg p-1.5 text-slate-300 hover:bg-slate-800 hover:text-white"
           >
             <X className="h-5 w-5" />
@@ -296,7 +451,7 @@ function LightboxContent({
             if (activeItem.media_kind !== 'image') return;
             e.preventDefault();
             const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
-            setZoom((z) => Math.min(5, Math.max(0.25, Number((z * factor).toFixed(2)))));
+            applyZoom(Math.min(5, Math.max(0.25, Number((zoom * factor).toFixed(2)))));
           }}
           onMouseDown={(e) => {
             if (activeItem.media_kind !== 'image' || zoom <= 1) return;
@@ -317,6 +472,7 @@ function LightboxContent({
             <button
               type="button"
               aria-label="Previous item"
+              title={hints ? 'Previous (←)' : 'Previous'}
               onClick={() => onSelectItem(pageMediaItems[currentIdx - 1])}
               className="absolute left-3 z-10 rounded-full bg-slate-900/70 p-2 text-white hover:bg-slate-800"
             >
@@ -365,6 +521,7 @@ function LightboxContent({
             <button
               type="button"
               aria-label="Next item"
+              title={hints ? 'Next (→)' : 'Next'}
               onClick={() => onSelectItem(pageMediaItems[currentIdx + 1])}
               className="absolute right-3 z-10 rounded-full bg-slate-900/70 p-2 text-white hover:bg-slate-800"
             >
@@ -489,7 +646,13 @@ function LightboxContent({
                     type="button"
                     disabled={gates.writeTags.isDenied}
                     aria-disabled={gates.writeTags.isDenied}
-                    title={gates.writeTags.isDenied ? gates.writeTags.tooltip : 'Edit Tags'}
+                    title={
+                      gates.writeTags.isDenied
+                        ? gates.writeTags.tooltip
+                        : hints
+                          ? 'Edit Tags (Shift+T)'
+                          : 'Edit Tags'
+                    }
                     onClick={() => onOpenTags(activeItem)}
                     className="text-sky-400 hover:underline disabled:cursor-not-allowed disabled:opacity-45"
                   >
@@ -527,7 +690,7 @@ function LightboxContent({
       </div>
 
       {/* Classic Picasa Bottom Filmstrip */}
-      {pageMediaItems.length > 1 && (
+      {showFilmstrip && (
         <div
           data-testid="lightbox-filmstrip"
           className="thin-scrollbar flex items-center gap-2 overflow-x-auto border-t border-slate-800 bg-slate-950/90 px-4 py-2.5"

@@ -39,7 +39,7 @@
 | :--- | :--- | :--- |
 | [`SPEC.md`](SPEC.md) | Active | UI architecture, runtime data flow, non-negotiables, toolchain & CI conventions |
 | [`specs/00-ui-toolchain-and-container.md`](specs/00-ui-toolchain-and-container.md) | **Implemented** | `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `tsconfig.json`, `vite.config.ts`, `eslint.config.js`, `playwright.config.ts`, `Dockerfile`, `nginx.conf`, `.env.example`, `.gitignore`, `.github/workflows/ci.yml`, `src/api/schema.d.ts`, `tests/setup.ts`, `tests/api-contract.test.ts` |
-| [`specs/01-navigator-and-picasa-gallery.md`](specs/01-navigator-and-picasa-gallery.md) | **Implemented** | `index.html`, `src/main.tsx`, `src/index.css`, `src/App.tsx`, `src/api/{client,errors}.ts`, `src/hooks/useBrowserUrlState.ts`, `src/components/*`, `src/features/{profiles,permissions,browser,gallery,uploads}/*`, `tests/*.test.tsx`, `e2e/*` |
+| [`specs/01-navigator-and-picasa-gallery.md`](specs/01-navigator-and-picasa-gallery.md) | **Implemented** | `index.html`, `src/main.tsx`, `src/index.css`, `src/App.tsx`, `src/api/{client,errors}.ts`, `src/hooks/{useBrowserUrlState,useKeyboardShortcuts}.ts`, `src/components/*`, `src/features/{profiles,permissions,browser,gallery,uploads}/*`, `tests/*.test.tsx`, `e2e/*` |
 | [`specs/02-youtube-grade-video-player.md`](specs/02-youtube-grade-video-player.md) | **Planned** | `src/features/player/*`, `tests/player/*`, `e2e/player.spec.ts` (consumes implemented backend endpoints in [`../rust-s3-navigator/specs/05-video-streaming-and-tracks.md`](../rust-s3-navigator/specs/05-video-streaming-and-tracks.md)) |
 
 ---

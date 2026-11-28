@@ -36,21 +36,37 @@ const VALID_ORDERS = new Set<SortOrder>(['asc', 'desc']);
 const VALID_MEDIA = new Set<MediaFilter>(['all', 'image', 'video', 'audio', 'other']);
 const VALID_PER_PAGE = new Set<number>([24, 48, 96, 192]);
 
+export interface BrowserUrlDefaults {
+  view?: ViewMode;
+  per_page?: number;
+}
+
 /**
  * Parses URL search parameters into validated workspace & Picasa gallery state.
  */
-export function parseBrowserSearch(searchStr: string): BrowserUrlState {
+export function parseBrowserSearch(
+  searchStr: string,
+  defaults?: BrowserUrlDefaults,
+): BrowserUrlState {
   const params = new URLSearchParams(searchStr);
 
   const rawPage = Number.parseInt(params.get('page') ?? '', 10);
   const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
 
-  const rawPerPage = Number.parseInt(params.get('per_page') ?? '', 10);
-  const per_page = VALID_PER_PAGE.has(rawPerPage)
-    ? rawPerPage
-    : rawPerPage >= 1 && rawPerPage <= 500
-      ? rawPerPage
+  const fallbackPerPage =
+    defaults?.per_page && VALID_PER_PAGE.has(defaults.per_page)
+      ? defaults.per_page
       : 48;
+  const rawPerPageStr = params.get('per_page');
+  const rawPerPage = rawPerPageStr !== null ? Number.parseInt(rawPerPageStr, 10) : Number.NaN;
+  const per_page =
+    rawPerPageStr === null
+      ? fallbackPerPage
+      : VALID_PER_PAGE.has(rawPerPage)
+        ? rawPerPage
+        : rawPerPage >= 1 && rawPerPage <= 500
+          ? rawPerPage
+          : fallbackPerPage;
 
   const rawSort = params.get('sort') as SortField | null;
   const sort: SortField = rawSort && VALID_SORTS.has(rawSort) ? rawSort : 'name';
@@ -62,7 +78,12 @@ export function parseBrowserSearch(searchStr: string): BrowserUrlState {
   const media_type: MediaFilter = rawMedia && VALID_MEDIA.has(rawMedia) ? rawMedia : 'all';
 
   const rawView = params.get('view');
-  const view: ViewMode = rawView === 'list' ? 'list' : 'gallery';
+  const view: ViewMode =
+    rawView === 'list' || rawView === 'gallery'
+      ? rawView
+      : defaults?.view === 'list'
+        ? 'list'
+        : 'gallery';
 
   return {
     profile: params.get('profile') ?? '',
@@ -100,18 +121,18 @@ export function serializeBrowserSearch(state: BrowserUrlState): string {
   return encoded ? `?${encoded}` : '';
 }
 
-export function useBrowserUrlState() {
+export function useBrowserUrlState(defaults?: BrowserUrlDefaults) {
   const [urlState, setUrlState] = useState<BrowserUrlState>(() =>
-    parseBrowserSearch(window.location.search),
+    parseBrowserSearch(window.location.search, defaults),
   );
 
   useEffect(() => {
     const onPopState = () => {
-      setUrlState(parseBrowserSearch(window.location.search));
+      setUrlState(parseBrowserSearch(window.location.search, defaults));
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+  }, [defaults]);
 
   const updateUrlState = useCallback(
     (

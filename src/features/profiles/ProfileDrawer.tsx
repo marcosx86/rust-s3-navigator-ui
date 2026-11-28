@@ -15,6 +15,7 @@ interface ProfileDrawerProps {
   open: boolean;
   profiles: ProfileResponse[];
   activeProfileId: string;
+  disableEscape?: boolean;
   onClose: () => void;
   onSelectProfile: (profileId: string) => void;
 }
@@ -23,6 +24,7 @@ export function ProfileDrawer({
   open,
   profiles,
   activeProfileId,
+  disableEscape = false,
   onClose,
   onSelectProfile,
 }: ProfileDrawerProps) {
@@ -78,6 +80,7 @@ export function ProfileDrawer({
   return (
     <Drawer
       open={open}
+      disableEscape={disableEscape}
       title={
         mode === 'create'
           ? 'New S3 Connection Profile'

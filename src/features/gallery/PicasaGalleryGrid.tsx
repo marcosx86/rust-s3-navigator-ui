@@ -1,4 +1,6 @@
+import type { RefObject } from 'react';
 import type { NavItem } from '../../api/client';
+import type { ThumbnailFitMode } from '../../components/SettingsProvider';
 import { FolderCollageCard } from './FolderCollageCard';
 import { MediaCard, type ObjectActionGates } from './MediaCard';
 import { cardWidthToThumbSize, clampCardWidth } from './zoom';
@@ -9,6 +11,10 @@ interface PicasaGalleryGridProps {
   items: NavItem[];
   cardWidth: number;
   selectedKeys: Set<string>;
+  focusedKey?: string | null;
+  thumbnailFit?: ThumbnailFitMode;
+  showFolderCovers?: boolean;
+  gridRef?: RefObject<HTMLDivElement | null>;
   gates: ObjectActionGates;
   onToggleSelect: (key: string) => void;
   onOpenFolder: (prefix: string) => void;
@@ -27,6 +33,10 @@ export function PicasaGalleryGrid({
   items,
   cardWidth,
   selectedKeys,
+  focusedKey = null,
+  thumbnailFit = 'cover',
+  showFolderCovers = true,
+  gridRef,
   gates,
   onToggleSelect,
   onOpenFolder,
@@ -44,6 +54,7 @@ export function PicasaGalleryGrid({
 
   return (
     <div
+      ref={gridRef}
       data-testid="picasa-gallery-grid"
       style={{
         gridTemplateColumns: `repeat(auto-fill, minmax(${width}px, 1fr))`,
@@ -58,6 +69,8 @@ export function PicasaGalleryGrid({
             bucket={bucket}
             folder={item}
             canReadMedia={!gates.read.isDenied}
+            showFolderCovers={showFolderCovers}
+            focused={focusedKey === item.key}
             deleteGate={gates.delete}
             onOpenFolder={onOpenFolder}
             onDeletePrefix={onDeletePrefix}
@@ -69,6 +82,8 @@ export function PicasaGalleryGrid({
             bucket={bucket}
             item={item}
             thumbSize={thumbSize}
+            thumbnailFit={thumbnailFit}
+            focused={focusedKey === item.key}
             selected={selectedKeys.has(item.key)}
             selectionActive={selectionActive}
             gates={gates}

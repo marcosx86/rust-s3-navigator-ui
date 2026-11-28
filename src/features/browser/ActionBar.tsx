@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, type RefObject } from 'react';
 import {
   Copy,
   Download,
@@ -14,6 +14,7 @@ interface ActionBarProps {
   selectedCount: number;
   totalSelectableCount: number;
   gates: ObjectActionGates;
+  uploadInputRef?: RefObject<HTMLInputElement | null>;
   onUploadFiles: (files: FileList) => void;
   onNewFolder: () => void;
   onSelectAllPage: () => void;
@@ -28,6 +29,7 @@ export function ActionBar({
   selectedCount,
   totalSelectableCount,
   gates,
+  uploadInputRef,
   onUploadFiles,
   onNewFolder,
   onSelectAllPage,
@@ -37,7 +39,8 @@ export function ActionBar({
   onBatchCopy,
   onBatchDelete,
 }: ActionBarProps) {
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const internalInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = uploadInputRef ?? internalInputRef;
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3">

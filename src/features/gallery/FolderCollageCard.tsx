@@ -14,6 +14,8 @@ interface FolderCollageCardProps {
   bucket: string;
   folder: NavItem;
   canReadMedia: boolean;
+  showFolderCovers?: boolean;
+  focused?: boolean;
   deleteGate: CapabilityGate;
   onOpenFolder: (prefix: string) => void;
   onDeletePrefix: (prefix: string) => void;
@@ -24,6 +26,8 @@ export function FolderCollageCard({
   bucket,
   folder,
   canReadMedia,
+  showFolderCovers = true,
+  focused = false,
   deleteGate,
   onOpenFolder,
   onDeletePrefix,
@@ -49,7 +53,7 @@ export function FolderCollageCard({
 
   const coverQuery = useQuery({
     queryKey: ['folder-cover', profileId, bucket, folder.key],
-    enabled: visible && canReadMedia && Boolean(profileId && bucket),
+    enabled: showFolderCovers && visible && canReadMedia && Boolean(profileId && bucket),
     staleTime: 60_000,
     queryFn: async () => {
       const res = await apiClient.GET(
@@ -71,7 +75,13 @@ export function FolderCollageCard({
   return (
     <div
       ref={cardRef}
-      className="group relative flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs transition-all hover:border-sky-400/80 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-sky-500/60"
+      data-item-key={folder.key}
+      data-focused={focused ? 'true' : undefined}
+      className={`group relative flex flex-col overflow-hidden rounded-xl border bg-white shadow-2xs transition-all dark:bg-slate-900 ${
+        focused
+          ? 'border-sky-500 ring-2 ring-sky-500 ring-offset-2 dark:border-sky-400 dark:ring-offset-slate-950'
+          : 'border-slate-200 hover:border-sky-400/80 hover:shadow-md dark:border-slate-800 dark:hover:border-sky-500/60'
+      }`}
     >
       <button
         type="button"

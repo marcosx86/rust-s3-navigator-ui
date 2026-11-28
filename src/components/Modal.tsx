@@ -7,6 +7,7 @@ interface ModalProps {
   subtitle?: string;
   onClose: () => void;
   maxWidthClass?: string;
+  disableEscape?: boolean;
   children: ReactNode;
 }
 
@@ -16,22 +17,23 @@ export function Modal({
   subtitle,
   onClose,
   maxWidthClass = 'max-w-lg',
+  disableEscape = false,
   children,
 }: ModalProps) {
   useEffect(() => {
-    if (!open) return;
+    if (!open || disableEscape) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+  }, [disableEscape, open, onClose]);
 
   if (!open) return null;
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-[55] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -74,6 +76,7 @@ export function Drawer({
   subtitle,
   onClose,
   wide = false,
+  disableEscape = false,
   children,
 }: {
   open: boolean;
@@ -81,16 +84,17 @@ export function Drawer({
   subtitle?: string;
   onClose: () => void;
   wide?: boolean;
+  disableEscape?: boolean;
   children: ReactNode;
 }) {
   useEffect(() => {
-    if (!open) return;
+    if (!open || disableEscape) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+  }, [disableEscape, open, onClose]);
 
   if (!open) return null;
 

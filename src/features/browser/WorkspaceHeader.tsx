@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import {
   ArrowDownAZ,
   ArrowUpAZ,
   ChevronRight,
+  Keyboard,
   LayoutGrid,
   List,
   PanelLeftOpen,
   RefreshCw,
   Search,
+  Settings,
   X,
 } from 'lucide-react';
 import type {
@@ -28,6 +30,8 @@ interface WorkspaceHeaderProps {
   sortOrder: SortOrder;
   viewMode: ViewMode;
   refreshing: boolean;
+  searchInputRef?: RefObject<HTMLInputElement | null>;
+  showShortcutHints?: boolean;
   onExpandSidebar: () => void;
   onNavigatePrefix: (prefix: string) => void;
   onSearchChange: (search: string) => void;
@@ -35,6 +39,8 @@ interface WorkspaceHeaderProps {
   onSortChange: (sort: SortField, order: SortOrder) => void;
   onViewModeChange: (view: ViewMode) => void;
   onRefresh: () => void;
+  onOpenSettings?: () => void;
+  onOpenShortcuts?: () => void;
 }
 
 const MEDIA_PILLS: ReadonlyArray<{ id: MediaFilter; label: string }> = [
@@ -54,6 +60,8 @@ export function WorkspaceHeader({
   sortOrder,
   viewMode,
   refreshing,
+  searchInputRef,
+  showShortcutHints = true,
   onExpandSidebar,
   onNavigatePrefix,
   onSearchChange,
@@ -61,6 +69,8 @@ export function WorkspaceHeader({
   onSortChange,
   onViewModeChange,
   onRefresh,
+  onOpenSettings,
+  onOpenShortcuts,
 }: WorkspaceHeaderProps) {
   const [draft, setDraft] = useState<{ synced: string; text: string }>({
     synced: searchValue,
@@ -133,14 +143,20 @@ export function WorkspaceHeader({
           <div className="relative w-56 sm:w-64">
             <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
             <input
+              ref={searchInputRef}
               type="search"
               aria-label="Search current folder"
               value={localSearch}
               onChange={(e) => handleSearchInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  e.currentTarget.blur();
+                }
+              }}
               placeholder="Filter items…"
-              className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-7 text-xs text-slate-900 focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-8 text-xs text-slate-900 focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             />
-            {localSearch && (
+            {localSearch ? (
               <button
                 type="button"
                 aria-label="Clear search"
@@ -153,10 +169,45 @@ export function WorkspaceHeader({
               >
                 <X className="h-4 w-4" />
               </button>
+            ) : (
+              showShortcutHints && (
+                <kbd
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-2 top-2 rounded border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-400 dark:border-slate-700 dark:bg-slate-900"
+                >
+                  /
+                </kbd>
+              )
             )}
           </div>
 
           <ThemeToggle />
+
+          {onOpenShortcuts && (
+            <button
+              type="button"
+              onClick={onOpenShortcuts}
+              title={showShortcutHints ? 'Keyboard shortcuts (?)' : 'Keyboard shortcuts'}
+              aria-label="Keyboard shortcuts"
+              data-testid="open-shortcuts-button"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors"
+            >
+              <Keyboard className="h-4 w-4" />
+            </button>
+          )}
+
+          {onOpenSettings && (
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              title={showShortcutHints ? 'Settings (,)' : 'Settings'}
+              aria-label="Open settings"
+              data-testid="open-settings-button"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors"
+            >
+              <Settings className="h-4 w-4" />
+            </button>
+          )}
         </div>
       </div>
 

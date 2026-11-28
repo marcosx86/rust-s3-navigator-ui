@@ -23,6 +23,7 @@ interface DetailListViewProps {
   bucket: string;
   items: NavItem[];
   selectedKeys: Set<string>;
+  focusedKey?: string | null;
   gates: ObjectActionGates;
   onToggleSelect: (key: string) => void;
   onOpenFolder: (prefix: string) => void;
@@ -40,6 +41,7 @@ export function DetailListView({
   bucket,
   items,
   selectedKeys,
+  focusedKey = null,
   gates,
   onToggleSelect,
   onOpenFolder,
@@ -72,12 +74,15 @@ export function DetailListView({
           {items.map((item) => {
             const isFolder = item.kind === 'folder';
             const checked = selectedKeys.has(item.key);
+            const focused = focusedKey === item.key;
             return (
               <tr
                 key={item.key}
+                data-item-key={item.key}
+                data-focused={focused ? 'true' : undefined}
                 className={`transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/40 ${
                   checked ? 'bg-sky-50/70 dark:bg-sky-950/20' : ''
-                }`}
+                } ${focused ? 'ring-2 ring-inset ring-sky-500' : ''}`}
               >
                 <td className="px-3 py-2">
                   {!isFolder && (

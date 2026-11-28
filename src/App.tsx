@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FolderOpen, HardDrive, Loader2, ShieldAlert, UploadCloud } from 'lucide-react';
 import {
@@ -10,6 +10,9 @@ import {
   type BucketPermissionReport,
   type NavItem,
 } from './api/client';
+import { SettingsMenu } from './components/SettingsMenu';
+import { SettingsProvider, useSettings } from './components/SettingsProvider';
+import { ShortcutsHelpModal } from './components/ShortcutsHelpModal';
 import { ThemeProvider } from './components/ThemeProvider';
 import { ToastProvider, useToasts } from './components/ToastProvider';
 import { ActionBar } from './features/browser/ActionBar';
@@ -22,35 +25,63 @@ import type { ObjectActionGates } from './features/gallery/MediaCard';
 import { PicasaGalleryGrid } from './features/gallery/PicasaGalleryGrid';
 import { PicasaPaginationBar } from './features/gallery/PicasaPaginationBar';
 import { PicasaZoomSlider } from './features/gallery/PicasaZoomSlider';
-import { DEFAULT_CARD_WIDTH } from './features/gallery/zoom';
+import { clampCardWidth, DEFAULT_CARD_WIDTH } from './features/gallery/zoom';
 import { getCapabilityGate } from './features/permissions/helpers';
 import { PermissionsDrawer } from './features/permissions/PermissionsDrawer';
 import { ProfileDrawer } from './features/profiles/ProfileDrawer';
 import { UploadQueuePanel } from './features/uploads/UploadQueuePanel';
 import { useUploadManager } from './features/uploads/useUploadManager';
 import { useBrowserUrlState } from './hooks/useBrowserUrlState';
+import { useWorkspaceShortcuts } from './hooks/useKeyboardShortcuts';
 
 const EMPTY_SELECTION = new Set<string>();
 
 function NavigatorWorkspace() {
   const queryClient = useQueryClient();
   const { pushToast } = useToasts();
-  const [urlState, updateUrlState] = useBrowserUrlState();
+  const { settings, updateSettings } = useSettings();
 
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const urlDefaults = useMemo(
+    () => ({
+      view: settings.defaultViewMode,
+      per_page: settings.defaultPerPage,
+    }),
+    [settings.defaultPerPage, settings.defaultViewMode],
+  );
+  const [urlState, updateUrlState] = useBrowserUrlState(urlDefaults);
+
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    if (settings.sidebarStartup === 'collapsed') return true;
+    if (settings.sidebarStartup === 'expanded') return false;
+    return settings.lastSidebarCollapsed;
+  });
   const [profileDrawerOpen, setProfileDrawerOpen] = useState(false);
   const [permissionsDrawerOpen, setPermissionsDrawerOpen] = useState(false);
-  const [cardWidth, setCardWidth] = useState(DEFAULT_CARD_WIDTH);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [cardWidth, setCardWidth] = useState<number>(() =>
+    settings.rememberZoomWidth
+      ? clampCardWidth(settings.savedCardWidth)
+      : DEFAULT_CARD_WIDTH,
+  );
   const [selectionState, setSelectionState] = useState<{
     scope: string;
     keys: Set<string>;
   }>(() => ({ scope: '', keys: new Set() }));
+  const [focusState, setFocusState] = useState<{
+    scope: string;
+    key: string | null;
+  }>(() => ({ scope: '', key: null }));
   const [modalState, setModalState] = useState<ObjectModalState>({ type: 'none' });
   const [dragActive, setDragActive] = useState(false);
   const [overridePerms, setOverridePerms] = useState<{
     scope: string;
     report: BucketPermissionReport;
   } | null>(null);
+
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const uploadInputRef = useRef<HTMLInputElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
 
   const uploadMgr = useUploadManager();
 
@@ -216,6 +247,25 @@ function NavigatorWorkspace() {
   const selectionScope = `${activeProfileId}::${activeBucket}::${urlState.prefix}::${urlState.page}::${urlState.per_page}`;
   const selectedKeys =
     selectionState.scope === selectionScope ? selectionState.keys : EMPTY_SELECTION;
+  const focusedKey = focusState.scope === selectionScope ? focusState.key : null;
+
+  const setFocusedKey = useCallback(
+    (key: string | null) => {
+      setFocusState({ scope: selectionScope, key });
+    },
+    [selectionScope],
+  );
+
+  useEffect(() => {
+    if (!focusedKey) return;
+    const nodes = document.querySelectorAll<HTMLElement>('[data-item-key]');
+    for (const el of nodes) {
+      if (el.getAttribute('data-item-key') === focusedKey) {
+        el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        break;
+      }
+    }
+  }, [focusedKey]);
 
   const items = useMemo(() => objectsQuery.data?.items ?? [], [objectsQuery.data?.items]);
   const foldersInPrefix = useMemo(
@@ -286,6 +336,25 @@ function NavigatorWorkspace() {
     [updateUrlState],
   );
 
+  const handleSidebarCollapsedChange = useCallback(
+    (collapsed: boolean) => {
+      setSidebarCollapsed(collapsed);
+      updateSettings({ lastSidebarCollapsed: collapsed });
+    },
+    [updateSettings],
+  );
+
+  const handleCardWidthChange = useCallback(
+    (nextWidth: number) => {
+      const clamped = clampCardWidth(nextWidth);
+      setCardWidth(clamped);
+      if (settings.rememberZoomWidth) {
+        updateSettings({ savedCardWidth: clamped });
+      }
+    },
+    [settings.rememberZoomWidth, updateSettings],
+  );
+
   const handleBatchDownload = useCallback(() => {
     for (const key of selectedKeys) {
       const a = document.createElement('a');
@@ -303,10 +372,102 @@ function NavigatorWorkspace() {
     await queryClient.invalidateQueries({ queryKey: ['folder-cover', activeProfileId, activeBucket] });
   }, [activeBucket, activeProfileId, queryClient]);
 
+  const parentPrefix = useMemo(() => {
+    const trimmed = urlState.prefix.replace(/\/+$/, '');
+    if (!trimmed) return '';
+    const lastSlash = trimmed.lastIndexOf('/');
+    return lastSlash >= 0 ? trimmed.slice(0, lastSlash + 1) : '';
+  }, [urlState.prefix]);
+
   const selectedFirstItem = useMemo(() => {
     const firstKey = selectedKeys.values().next().value as string | undefined;
     return firstKey ? selectableObjects.find((i) => i.key === firstKey) : undefined;
   }, [selectableObjects, selectedKeys]);
+
+  const overlayOpen = Boolean(
+    activeLightboxItem ||
+      settingsOpen ||
+      shortcutsOpen ||
+      modalState.type !== 'none' ||
+      profileDrawerOpen ||
+      permissionsDrawerOpen,
+  );
+  const textModalOpen = Boolean(
+    modalState.type !== 'none' || profileDrawerOpen || permissionsDrawerOpen,
+  );
+  const topOverlayBlocksLowerEscape = settingsOpen || shortcutsOpen;
+
+  useWorkspaceShortcuts({
+    enabled: settings.enableKeyboardShortcuts,
+    overlayOpen,
+    textModalOpen,
+    hasActiveBucket: Boolean(activeProfileId && activeBucket),
+    viewMode: urlState.view,
+    items,
+    focusedKey,
+    selectedCount: selectedKeys.size,
+    canGoUp: Boolean(urlState.prefix),
+    hasPrevPage: Boolean(objectsQuery.data?.pagination?.has_prev),
+    hasNextPage: Boolean(objectsQuery.data?.pagination?.has_next),
+    canWrite: !gates.write.isDenied,
+    canDelete: !gates.delete.isDenied,
+    gridElRef: gridRef,
+    onToggleShortcuts: () => setShortcutsOpen((v) => !v),
+    onToggleSettings: () => setSettingsOpen((v) => !v),
+    onFocusSearch: () => searchInputRef.current?.focus(),
+    onToggleSidebar: () => handleSidebarCollapsedChange(!sidebarCollapsed),
+    onToggleViewMode: () =>
+      updateUrlState({ view: urlState.view === 'gallery' ? 'list' : 'gallery' }),
+    onRefresh: () => void handleRefresh(),
+    onMediaFilterChange: (media_type) => updateUrlState({ media_type, page: 1 }),
+    onTriggerUpload: () => uploadInputRef.current?.click(),
+    onNewFolder: () => setModalState({ type: 'new-folder' }),
+    onOpenProfiles: () => setProfileDrawerOpen(true),
+    onOpenPermissions: () => setPermissionsDrawerOpen(true),
+    onGoParent: () => handleNavigatePrefix(parentPrefix),
+    onPrevPage: () => updateUrlState({ page: Math.max(1, urlState.page - 1) }),
+    onNextPage: () => updateUrlState({ page: urlState.page + 1 }),
+    onAdjustZoom: (delta) => handleCardWidthChange(cardWidth + delta),
+    onFocusKey: setFocusedKey,
+    onActivateItem: (item) => {
+      if (item.kind === 'folder') {
+        handleNavigatePrefix(item.key);
+      } else {
+        updateUrlState({ item: item.key });
+      }
+    },
+    onToggleSelectKey: handleToggleSelect,
+    onSelectAllPage: () =>
+      setSelectionState({
+        scope: selectionScope,
+        keys: new Set(selectableObjects.map((i) => i.key)),
+      }),
+    onClearSelection: () =>
+      setSelectionState({ scope: selectionScope, keys: new Set() }),
+    onDeleteAction: (focusedItem) => {
+      if (selectedKeys.size > 0) {
+        setModalState({
+          type: 'delete-objects',
+          keys: Array.from(selectedKeys),
+        });
+      } else if (focusedItem) {
+        if (focusedItem.kind === 'folder') {
+          setModalState({ type: 'delete-prefix', prefix: focusedItem.key });
+        } else {
+          setModalState({ type: 'delete-objects', keys: [focusedItem.key] });
+        }
+      }
+    },
+  });
+
+  const paginationBar = objectsQuery.data?.pagination ? (
+    <PicasaPaginationBar
+      pagination={objectsQuery.data.pagination}
+      itemsCount={items.length}
+      onPageChange={(page) => updateUrlState({ page })}
+      onPerPageChange={(per_page) => updateUrlState({ per_page, page: 1 })}
+    />
+  ) : null;
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
@@ -321,7 +482,7 @@ function NavigatorWorkspace() {
         foldersInPrefix={foldersInPrefix}
         permissions={activePermissions}
         capabilities={capabilitiesQuery.data}
-        onToggleCollapse={() => setSidebarCollapsed(true)}
+        onToggleCollapse={() => handleSidebarCollapsedChange(true)}
         onSelectProfile={handleSelectProfile}
         onOpenManageProfiles={() => setProfileDrawerOpen(true)}
         onSelectBucket={handleSelectBucket}
@@ -339,13 +500,17 @@ function NavigatorWorkspace() {
           sortOrder={urlState.order}
           viewMode={urlState.view}
           refreshing={objectsQuery.isFetching}
-          onExpandSidebar={() => setSidebarCollapsed(false)}
+          searchInputRef={searchInputRef}
+          showShortcutHints={settings.showShortcutHints}
+          onExpandSidebar={() => handleSidebarCollapsedChange(false)}
           onNavigatePrefix={handleNavigatePrefix}
           onSearchChange={(search) => updateUrlState({ search, page: 1 })}
           onMediaFilterChange={(media_type) => updateUrlState({ media_type, page: 1 })}
           onSortChange={(sort, order) => updateUrlState({ sort, order, page: 1 })}
           onViewModeChange={(view) => updateUrlState({ view })}
           onRefresh={() => void handleRefresh()}
+          onOpenSettings={() => setSettingsOpen(true)}
+          onOpenShortcuts={() => setShortcutsOpen(true)}
         />
 
         {/* Dropzone & Main Canvas */}
@@ -411,6 +576,7 @@ function NavigatorWorkspace() {
                 selectedCount={selectedKeys.size}
                 totalSelectableCount={selectableObjects.length}
                 gates={gates}
+                uploadInputRef={uploadInputRef}
                 onUploadFiles={(files) =>
                   uploadMgr.enqueueFiles(activeProfileId, activeBucket, effectivePrefix, files)
                 }
@@ -461,6 +627,8 @@ function NavigatorWorkspace() {
                       </div>
                     )}
 
+                    {settings.paginationPosition === 'top' && paginationBar}
+
                     {items.length === 0 ? (
                       <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 py-16 text-center dark:border-slate-800">
                         <FolderOpen className="h-10 w-10 text-slate-300 dark:text-slate-700" />
@@ -478,6 +646,10 @@ function NavigatorWorkspace() {
                         items={items}
                         cardWidth={cardWidth}
                         selectedKeys={selectedKeys}
+                        focusedKey={focusedKey}
+                        thumbnailFit={settings.thumbnailFit}
+                        showFolderCovers={settings.showFolderCovers}
+                        gridRef={gridRef}
                         gates={gates}
                         onToggleSelect={handleToggleSelect}
                         onOpenFolder={handleNavigatePrefix}
@@ -499,6 +671,7 @@ function NavigatorWorkspace() {
                         bucket={activeBucket}
                         items={items}
                         selectedKeys={selectedKeys}
+                        focusedKey={focusedKey}
                         gates={gates}
                         onToggleSelect={handleToggleSelect}
                         onOpenFolder={handleNavigatePrefix}
@@ -516,26 +689,45 @@ function NavigatorWorkspace() {
                       />
                     )}
 
-                    {objectsQuery.data?.pagination && (
-                      <PicasaPaginationBar
-                        pagination={objectsQuery.data.pagination}
-                        itemsCount={items.length}
-                        onPageChange={(page) => updateUrlState({ page })}
-                        onPerPageChange={(per_page) => updateUrlState({ per_page, page: 1 })}
-                      />
-                    )}
+                    {settings.paginationPosition === 'bottom' && paginationBar}
                   </>
                 )}
               </div>
 
               {/* Picasa Bottom Gallery Status Bar */}
               <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-2 text-xs dark:border-slate-800 dark:bg-slate-900">
-                <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                  s3://{activeBucket}/{effectivePrefix}
-                </span>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                    s3://{activeBucket}/{effectivePrefix}
+                  </span>
+                  {settings.showShortcutHints && (
+                    <span className="hidden items-center gap-2 text-[11px] text-slate-400 md:inline-flex">
+                      <button
+                        type="button"
+                        onClick={() => setShortcutsOpen(true)}
+                        className="inline-flex items-center gap-1 hover:text-slate-700 dark:hover:text-slate-200"
+                      >
+                        <kbd className="rounded border border-slate-300 bg-slate-50 px-1 font-mono text-[10px] dark:border-slate-700 dark:bg-slate-800">
+                          ?
+                        </kbd>
+                        <span>Shortcuts</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSettingsOpen(true)}
+                        className="inline-flex items-center gap-1 hover:text-slate-700 dark:hover:text-slate-200"
+                      >
+                        <kbd className="rounded border border-slate-300 bg-slate-50 px-1 font-mono text-[10px] dark:border-slate-700 dark:bg-slate-800">
+                          ,
+                        </kbd>
+                        <span>Settings</span>
+                      </button>
+                    </span>
+                  )}
+                </div>
 
                 {urlState.view === 'gallery' && (
-                  <PicasaZoomSlider value={cardWidth} onChange={setCardWidth} />
+                  <PicasaZoomSlider value={cardWidth} onChange={handleCardWidthChange} />
                 )}
               </footer>
             </>
@@ -548,6 +740,7 @@ function NavigatorWorkspace() {
         open={profileDrawerOpen}
         profiles={profiles}
         activeProfileId={activeProfileId}
+        disableEscape={topOverlayBlocksLowerEscape}
         onClose={() => setProfileDrawerOpen(false)}
         onSelectProfile={handleSelectProfile}
       />
@@ -558,6 +751,7 @@ function NavigatorWorkspace() {
         bucket={activeBucket}
         effectivePrefix={effectivePrefix}
         report={activePermissions}
+        disableEscape={topOverlayBlocksLowerEscape}
         onClose={() => setPermissionsDrawerOpen(false)}
         onUpdatedReport={(report) => setOverridePerms({ scope: permScope, report })}
       />
@@ -569,6 +763,7 @@ function NavigatorWorkspace() {
         modal={modalState}
         canWriteTags={!gates.writeTags.isDenied}
         canPresignPut={!presignPutGate.isDenied}
+        disableEscape={topOverlayBlocksLowerEscape}
         onClose={() => setModalState({ type: 'none' })}
         onDeletedKeys={(deleted) => {
           setSelectionState((prev) => {
@@ -590,10 +785,26 @@ function NavigatorWorkspace() {
         pageMediaItems={selectableObjects}
         gates={gates}
         permissions={activePermissions}
+        shortcutsSuppressed={
+          settingsOpen || shortcutsOpen || modalState.type !== 'none'
+        }
         onSelectItem={(item) => updateUrlState({ item: item.key })}
         onClose={() => updateUrlState({ item: '' })}
         onOpenTags={(item) => setModalState({ type: 'tags', item })}
         onOpenPresign={(item) => setModalState({ type: 'presign', item })}
+      />
+
+      <SettingsMenu
+        open={settingsOpen}
+        suppressEscape={shortcutsOpen}
+        onClose={() => setSettingsOpen(false)}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
+      />
+
+      <ShortcutsHelpModal
+        open={shortcutsOpen}
+        onClose={() => setShortcutsOpen(false)}
+        onOpenSettings={() => setSettingsOpen(true)}
       />
 
       <UploadQueuePanel
@@ -623,9 +834,11 @@ function inferQuickMediaKind(key: string): NavItem['media_kind'] {
 export function App() {
   return (
     <ThemeProvider>
-      <ToastProvider>
-        <NavigatorWorkspace />
-      </ToastProvider>
+      <SettingsProvider>
+        <ToastProvider>
+          <NavigatorWorkspace />
+        </ToastProvider>
+      </SettingsProvider>
     </ThemeProvider>
   );
 }

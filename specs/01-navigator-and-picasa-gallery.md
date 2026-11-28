@@ -8,14 +8,14 @@ Defines the Web UI workspace for S3 profile management, 3-layer permission inspe
 
 ### Owned Files
 - **App Shell & Styling:** `index.html`, `src/main.tsx`, `src/index.css`, `src/App.tsx`
-- **API & URL Sync:** `src/api/client.ts`, `src/api/errors.ts`, `src/hooks/useBrowserUrlState.ts`
-- **Shared Primitives:** `src/components/Modal.tsx`, `src/components/ThemeProvider.tsx`, `src/components/ToastProvider.tsx`, `src/components/format.ts`
+- **API & URL Sync:** `src/api/client.ts`, `src/api/errors.ts`, `src/hooks/{useBrowserUrlState,useKeyboardShortcuts}.ts`
+- **Shared Primitives:** `src/components/{Modal,SettingsMenu,SettingsProvider,ShortcutsHelpModal,ThemeProvider,ToastProvider}.tsx`, `src/components/format.ts`
 - **Profiles:** `src/features/profiles/{ProfileSwitcher,ProfileForm,ProfileDrawer}.tsx`
 - **Permissions:** `src/features/permissions/{helpers.ts,PermissionBadge.tsx,PermissionsDrawer.tsx}`
 - **Browser & Object Modals:** `src/features/browser/{Sidebar,WorkspaceHeader,ActionBar,DetailListView,ObjectModals}.tsx`
 - **Picasa Gallery & Lightbox:** `src/features/gallery/{zoom.ts,PicasaZoomSlider.tsx,PicasaPaginationBar.tsx,FolderCollageCard.tsx,MediaCard.tsx,PicasaGalleryGrid.tsx,LightboxModal.tsx}`
 - **Uploads:** `src/features/uploads/{useUploadManager.ts,UploadQueuePanel.tsx}`
-- **Automated Tests:** `tests/{picasa-pagination,zoom-slider,permissions-gating,profile-form}.test.tsx`, `e2e/helpers/mock-s3.ts`, `e2e/navigator-gallery.spec.ts`
+- **Automated Tests:** `tests/{picasa-pagination,zoom-slider,permissions-gating,profile-form,settings-and-theme,keyboard-shortcuts}.test.tsx`, `e2e/helpers/mock-s3.ts`, `e2e/navigator-gallery.spec.ts`
 
 ---
 
@@ -31,12 +31,18 @@ Defines the Web UI workspace for S3 profile management, 3-layer permission inspe
 
 ---
 
-## 3. Workspace Layout & Theme
+## 3. Workspace Layout, Theme, Settings & Keyboard Navigation
 
-- **Theme (`index.html`, `ThemeProvider.tsx`):** Inline script in `index.html` applies `.dark` before first paint using `localStorage['s3nav-theme']` or OS `prefers-color-scheme`, keeping runtime toggles synchronized cleanly.
+- **Theme (`index.html`, `ThemeProvider.tsx`):** Inline script in `index.html` applies `.dark` before first paint using `localStorage['s3nav-theme']` (`system | light | dark`, default `system`) and OS `prefers-color-scheme`. `ThemeProvider` listens to `matchMedia('(prefers-color-scheme: dark)')` changes in `system` mode and exposes a 3-way cycling `ThemeToggle` (`system -> light -> dark -> system`) synchronized with `SettingsMenu`.
+- **Hovering Settings Menu (`SettingsProvider.tsx`, `SettingsMenu.tsx`):** Persists UI preferences under `localStorage['s3nav-settings']` inside a floating `shadow-2xl` dialog over a 50% faded backdrop (`bg-slate-950/50 backdrop-blur-xs`). Configurable knobs include:
+  - **Appearance & Layout:** UI Theme (`System` / `Light` / `Dark`), Default View Mode (`Gallery` / `List`), Default Items Per Page (`24` / `48` / `96` / `192`), Pagination Panel Position (`Top` / `Bottom`, default `Bottom`), and Sidebar Startup State (`Remember last` / `Always expanded` / `Always collapsed`).
+  - **Gallery:** Remember Thumbnail Zoom Width (`On` / `Off`), Thumbnail Fit Mode (`Fill (crop)` / `Fit (full)`), and Folder Cover Collages (`On` / `Off`).
+  - **Media Lightbox & Inspector:** Inspect Panel State While Navigating Media (`Keep last state` / `Always show` / `Always hide`, default `Keep last state` starting open), Lightbox Filmstrip (`Auto` / `Hidden`), Include EXIF GPS by Default (`Off` / `On`), and Image Zoom on Navigate (`Reset to fit` / `Keep zoom level`).
+  - **Navigation & Shortcuts:** Enable Keyboard Shortcuts (`On` / `Off`), Show Shortcut Hints (`On` / `Off`), Shortcuts Help link, and Reset to Defaults.
 - **Collapsible Sidebar (`Sidebar.tsx`):** Profile switcher + `Manage Profiles` trigger, discovered buckets list, **Direct bucket name** fallback input (when `list_buckets` is restricted/empty), active prefix subfolders, and clickable [`PermissionBadge`](../src/features/permissions/PermissionBadge.tsx).
-- **Workspace Header (`WorkspaceHeader.tsx`):** Path breadcrumbs, debounced (`220ms`) search filter with clear button, media filter pills (`All`, `Photos`, `Videos`, `Audio`, `Files`), sort field/order toggle, `Gallery` / `List` view switch, Refresh button, and theme toggle.
-- **Action Bar & Views (`ActionBar.tsx`, `DetailListView.tsx`):** `Upload` button + hidden `[data-testid="file-upload-input"]`, `New Folder`, `Select all`, and multi-select batch toolbar (`Download`, `Move`, `Copy`, `Delete`). List view renders sortable table columns with inline checkboxes and action buttons.
+- **Workspace Header (`WorkspaceHeader.tsx`):** Path breadcrumbs, debounced (`220ms`) search filter with clear button and `/` hint, media filter pills (`All`, `Photos`, `Videos`, `Audio`, `Files`), sort field/order toggle, `Gallery` / `List` view switch, Refresh button, 3-state `ThemeToggle`, Keyboard Shortcuts (`?`) button, and Settings (`,`) button.
+- **Keyboard Navigation (`useKeyboardShortcuts.ts`, `ShortcutsHelpModal.tsx`):** Ignores editable targets (`INPUT`, `TEXTAREA`, `SELECT`, `contentEditable`), suppresses workspace shortcuts while overlays/lightbox are open (avoiding collisions with [`specs/02`](02-youtube-grade-video-player.md)), supports column-aware grid / list focus (`Arrow` keys, `H`/`J`/`K`/`L`, `Home`/`End`, `Enter`, `Space`/`X`, `Ctrl/Cmd+A`, `Delete`), folder/page/zoom navigation (`Backspace`/`Alt+↑`, `[`/`]`/`PageUp`/`PageDown`, `+`/`-`), global toggles (`/`, `Ctrl/Cmd+K`, `B`, `V`, `R`, `1`–`5`, `U`, `Shift+N`, `Shift+P`, `Shift+I`, `,`, `?`), and layered `Escape` dismissal.
+- **Action Bar & Views (`ActionBar.tsx`, `DetailListView.tsx`):** `Upload` button + hidden `[data-testid="file-upload-input"]`, `New Folder`, `Select all`, and multi-select batch toolbar (`Download`, `Move`, `Copy`, `Delete`). List view renders sortable table columns with inline checkboxes, focus ring, and action buttons.
 
 ---
 
@@ -63,7 +69,7 @@ Defines the Web UI workspace for S3 profile management, 3-layer permission inspe
 
 ## 6. Classic Google Picasa Gallery, Pagination & Lightbox
 
-1. **Numbered Picasa Pagination (`PicasaPaginationBar.tsx`):** Renders `« Prev` / numbered buttons with `…` ellipses / `Next »`, `"Showing X–Y of N items"` (or `"M+ (bookmarked)"` when total is estimated/truncated), **Items per page** selector (`24`, `48`, `96`, `192`), and **Jump to page** input.
+1. **Numbered Picasa Pagination (`PicasaPaginationBar.tsx`):** Renders `« Prev` / numbered buttons with `…` ellipses / `Next »`, `"Showing X–Y of N items"` (or `"M+ (bookmarked)"` when total is estimated/truncated), **Items per page** selector (`24`, `48`, `96`, `192`), and **Jump to page** input, positioned at **Top** or **Bottom** per Settings (`paginationPosition`, default `Bottom`).
 2. **Continuous Zoom Slider (`zoom.ts`, `PicasaZoomSlider.tsx`, `PicasaGalleryGrid.tsx`):**
    - Range `120px`–`360px` (step `2`, default `220px`) smoothly resizing responsive CSS grid card tracks via `gridTemplateColumns`.
    - Maps width into 3 cache-aligned thumbnail size buckets (`cardWidthToThumbSize()`): `<= 190 -> sm`, `191..310 -> md`, `> 310 -> lg`, preventing thumbnail URL churn during small drags.
@@ -76,7 +82,7 @@ Defines the Web UI workspace for S3 profile management, 3-layer permission inspe
    - **Images:** Renders `/media/preview` with mouse wheel zoom (`0.25x`–`5x`), drag-to-pan, zoom buttons, and fit (`0`).
    - **Videos (temporary pre-`specs/02` bridge):** Renders native `<video controls playsInline preload="metadata" poster={thumbnail_lg} src={/video/stream} />` until the dedicated YouTube-grade player (`specs/02`) replaces it.
    - **Audio / Other:** Renders `<audio controls>` or metadata summary card.
-   - **Filmstrip & Inspector:** Horizontally scrollable bottom strip of `sm` page thumbnails, keyboard navigation (`←`/`→`, `Escape`, `I`, `+`/`-`, `0`), and collapsible right Inspector showing Media & EXIF camera fields (with opt-in `Include EXIF GPS coordinates` query toggle), S3 headers/ETag, editable tags button, presign action, and bucket permission summary.
+   - **Filmstrip & Inspector:** Horizontally scrollable bottom strip of `sm` page thumbnails (configurable via `lightboxFilmstrip` and `Shift+F`), keyboard navigation (`←`/`→`, `Home`/`End`, `Escape`, `I`, `+`/`-`, `0`, `D`, `Shift+F`, `Shift+T`, `Shift+S`), and collapsible right Inspector whose state across media switches honors `inspectorOnNavigate` (`keep_last` / `always_show` / `always_hide`), showing Media & EXIF camera fields (with opt-in `Include EXIF GPS coordinates` query toggle and configurable default), S3 headers/ETag, editable tags button, presign action, and bucket permission summary. Image zoom across navigation honors `imageZoomOnNavigate` (`reset` / `keep`).
 
 ---
 
@@ -95,4 +101,6 @@ Defines the Web UI workspace for S3 profile management, 3-layer permission inspe
 2. **`tests/zoom-slider.test.tsx`:** Verifies `120–360px` threshold mapping (`sm`/`md`/`lg`) and DOM/URL stability across intra-bucket slider drags.
 3. **`tests/permissions-gating.test.tsx`:** Verifies action-bar and media-card disabled states & tooltips across read-only vs read-write vs list-only fixtures, plus `emitAccessDenied` listener notifications.
 4. **`tests/profile-form.test.tsx`:** Verifies `CLI`/`ENV`/`.env` override badges, `POST /api/v1/profiles/test-adhoc` passing `reuse_secret_from_profile_id`, and blank secret omission on `PUT`.
-5. **`e2e/navigator-gallery.spec.ts` + `e2e/helpers/mock-s3.ts`:** Spawns an isolated Node S3 mock server, generates synthetic PNG & EXIF JPEG fixtures with `ffmpeg`, launches compiled `../rust-s3-navigator/target/debug/s3-navigator` + Vite dev server, and drives headless Chromium through bucket/folder navigation, List/Gallery view toggle, zoom slider buckets, page 1 <-> page 2 URL sync, lightbox filmstrip & EXIF camera inspection (`Sony` / `A7IV`), and upload -> rename/move -> tag edit -> delete flows.
+5. **`tests/settings-and-theme.test.tsx`:** Verifies 3-state `system`/`light`/`dark` theme switching + OS `matchMedia` tracking, hovering `SettingsMenu` 50% faded backdrop and `localStorage` persistence, pagination panel `Top`/`Bottom` positioning, `inspectorOnNavigate` (`keep_last`/`always_show`/`always_hide`) and lightbox preferences, and Reset to Defaults.
+6. **`tests/keyboard-shortcuts.test.tsx`:** Verifies `isEditableTarget` and `computeGridMoveIndex` helpers, workspace navigation/focus/selection/pagination/zoom/filter shortcuts, `Escape` overlay stacking, editable-target and disable-shortcuts guards, and extended lightbox shortcuts (`Home`/`End`, `Shift+F`, `Shift+T`, `Shift+S`, `I`).
+7. **`e2e/navigator-gallery.spec.ts` + `e2e/helpers/mock-s3.ts`:** Spawns an isolated Node S3 mock server, generates synthetic PNG & EXIF JPEG fixtures with `ffmpeg`, launches compiled `../rust-s3-navigator/target/debug/s3-navigator` + Vite dev server, and drives headless Chromium through bucket/folder navigation, List/Gallery view toggle, zoom slider buckets, page 1 <-> page 2 URL sync, lightbox filmstrip & EXIF camera inspection (`Sony` / `A7IV`), and upload -> rename/move -> tag edit -> delete flows.

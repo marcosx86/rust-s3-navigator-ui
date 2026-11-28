@@ -29,6 +29,7 @@ interface ObjectModalsProps {
   modal: ObjectModalState;
   canWriteTags: boolean;
   canPresignPut: boolean;
+  disableEscape?: boolean;
   onClose: () => void;
   onDeletedKeys?: (keys: string[]) => void;
 }
@@ -40,6 +41,7 @@ export function ObjectModals({
   modal,
   canWriteTags,
   canPresignPut,
+  disableEscape = false,
   onClose,
   onDeletedKeys,
 }: ObjectModalsProps) {
@@ -50,6 +52,7 @@ export function ObjectModals({
           profileId={profileId}
           bucket={bucket}
           effectivePrefix={effectivePrefix}
+          disableEscape={disableEscape}
           onClose={onClose}
         />
       )}
@@ -59,6 +62,7 @@ export function ObjectModals({
           profileId={profileId}
           bucket={bucket}
           item={modal.item}
+          disableEscape={disableEscape}
           onClose={onClose}
         />
       )}
@@ -67,6 +71,7 @@ export function ObjectModals({
           profileId={profileId}
           bucket={bucket}
           keys={modal.keys}
+          disableEscape={disableEscape}
           onDeleted={(keys) => {
             onDeletedKeys?.(keys);
             onClose();
@@ -79,6 +84,7 @@ export function ObjectModals({
           profileId={profileId}
           bucket={bucket}
           prefix={modal.prefix}
+          disableEscape={disableEscape}
           onClose={onClose}
         />
       )}
@@ -88,6 +94,7 @@ export function ObjectModals({
           bucket={bucket}
           item={modal.item}
           canWriteTags={canWriteTags}
+          disableEscape={disableEscape}
           onClose={onClose}
         />
       )}
@@ -97,6 +104,7 @@ export function ObjectModals({
           bucket={bucket}
           item={modal.item}
           canPresignPut={canPresignPut}
+          disableEscape={disableEscape}
           onClose={onClose}
         />
       )}
@@ -108,11 +116,13 @@ function NewFolderDialog({
   profileId,
   bucket,
   effectivePrefix,
+  disableEscape,
   onClose,
 }: {
   profileId: string;
   bucket: string;
   effectivePrefix: string;
+  disableEscape: boolean;
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -147,7 +157,7 @@ function NewFolderDialog({
   };
 
   return (
-    <Modal open title="Create New Folder" onClose={onClose}>
+    <Modal open title="Create New Folder" disableEscape={disableEscape} onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4 text-xs">
         <div>
           <label htmlFor="new-folder-name" className="block font-medium text-slate-700 dark:text-slate-300">
@@ -192,12 +202,14 @@ function CopyMoveDialog({
   profileId,
   bucket,
   item,
+  disableEscape,
   onClose,
 }: {
   mode: 'copy' | 'move';
   profileId: string;
   bucket: string;
   item: NavItem;
+  disableEscape: boolean;
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -263,6 +275,7 @@ function CopyMoveDialog({
       open
       title={mode === 'copy' ? 'Copy Object' : 'Rename / Move Object'}
       subtitle={`Source: ${item.key}`}
+      disableEscape={disableEscape}
       onClose={onClose}
     >
       <form onSubmit={handleSubmit} className="space-y-4 text-xs">
@@ -320,12 +333,14 @@ function DeleteObjectsDialog({
   profileId,
   bucket,
   keys,
+  disableEscape,
   onDeleted,
   onClose,
 }: {
   profileId: string;
   bucket: string;
   keys: string[];
+  disableEscape: boolean;
   onDeleted: (keys: string[]) => void;
   onClose: () => void;
 }) {
@@ -373,7 +388,7 @@ function DeleteObjectsDialog({
   });
 
   return (
-    <Modal open title={`Delete ${keys.length} Object(s)`} onClose={onClose}>
+    <Modal open title={`Delete ${keys.length} Object(s)`} disableEscape={disableEscape} onClose={onClose}>
       <div className="space-y-4 text-xs">
         <p className="text-slate-600 dark:text-slate-300">
           This action permanently deletes the selected object(s) from <span className="font-mono">s3://{bucket}</span>:
@@ -413,11 +428,13 @@ function DeletePrefixDialog({
   profileId,
   bucket,
   prefix,
+  disableEscape,
   onClose,
 }: {
   profileId: string;
   bucket: string;
   prefix: string;
+  disableEscape: boolean;
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -450,7 +467,7 @@ function DeletePrefixDialog({
   });
 
   return (
-    <Modal open title="Delete Folder Recursively" onClose={onClose}>
+    <Modal open title="Delete Folder Recursively" disableEscape={disableEscape} onClose={onClose}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -500,12 +517,14 @@ function TagEditorDialog({
   bucket,
   item,
   canWriteTags,
+  disableEscape,
   onClose,
 }: {
   profileId: string;
   bucket: string;
   item: NavItem;
   canWriteTags: boolean;
+  disableEscape: boolean;
   onClose: () => void;
 }) {
   const tagsQuery = useQuery({
@@ -525,7 +544,7 @@ function TagEditorDialog({
   });
 
   return (
-    <Modal open title="Object Tags" subtitle={item.key} onClose={onClose}>
+    <Modal open title="Object Tags" subtitle={item.key} disableEscape={disableEscape} onClose={onClose}>
       {tagsQuery.isLoading ? (
         <div className="flex items-center gap-2 text-xs text-slate-500">
           <Loader2 className="h-4 w-4 animate-spin" /> Loading tags…
@@ -683,12 +702,14 @@ function PresignDialog({
   bucket,
   item,
   canPresignPut,
+  disableEscape,
   onClose,
 }: {
   profileId: string;
   bucket: string;
   item: NavItem;
   canPresignPut: boolean;
+  disableEscape: boolean;
   onClose: () => void;
 }) {
   const { pushToast } = useToasts();
@@ -720,7 +741,7 @@ function PresignDialog({
   };
 
   return (
-    <Modal open title="Generate Presigned URL" subtitle={item.key} onClose={onClose}>
+    <Modal open title="Generate Presigned URL" subtitle={item.key} disableEscape={disableEscape} onClose={onClose}>
       <div className="space-y-4 text-xs">
         <div className="grid grid-cols-2 gap-3">
           <div>

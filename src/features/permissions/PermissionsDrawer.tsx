@@ -26,6 +26,7 @@ interface PermissionsDrawerProps {
   bucket: string;
   effectivePrefix: string;
   report?: BucketPermissionReport | null;
+  disableEscape?: boolean;
   onClose: () => void;
   onUpdatedReport?: (report: BucketPermissionReport) => void;
 }
@@ -38,6 +39,7 @@ export function PermissionsDrawer({
   bucket,
   effectivePrefix,
   report,
+  disableEscape = false,
   onClose,
   onUpdatedReport,
 }: PermissionsDrawerProps) {
@@ -110,6 +112,7 @@ export function PermissionsDrawer({
   return (
     <Drawer
       open={open}
+      disableEscape={disableEscape}
       onClose={onClose}
       wide
       title={`Permissions Inspector · s3://${bucket}/${effectivePrefix}`}

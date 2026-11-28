@@ -20,6 +20,7 @@ import {
   type ThumbSize,
 } from '../../api/client';
 import { formatBytes } from '../../components/format';
+import type { ThumbnailFitMode } from '../../components/SettingsProvider';
 import type { CapabilityGate } from '../permissions/helpers';
 
 export interface ObjectActionGates {
@@ -38,6 +39,8 @@ interface MediaCardProps {
   bucket: string;
   item: NavItem;
   thumbSize: ThumbSize;
+  thumbnailFit?: ThumbnailFitMode;
+  focused?: boolean;
   selected: boolean;
   selectionActive: boolean;
   gates: ObjectActionGates;
@@ -55,6 +58,8 @@ export function MediaCard({
   bucket,
   item,
   thumbSize,
+  thumbnailFit = 'cover',
+  focused = false,
   selected,
   selectionActive,
   gates,
@@ -113,10 +118,14 @@ export function MediaCard({
     <div
       ref={cardRef}
       data-testid={`media-card-${item.key}`}
+      data-item-key={item.key}
+      data-focused={focused ? 'true' : undefined}
       className={`group relative flex flex-col rounded-xl border bg-white shadow-2xs transition-all dark:bg-slate-900 ${
         selected
           ? 'border-sky-500 ring-2 ring-sky-500/30 dark:border-sky-400'
-          : 'border-slate-200 hover:border-slate-300 hover:shadow-md dark:border-slate-800 dark:hover:border-slate-700'
+          : focused
+            ? 'border-sky-500 ring-2 ring-sky-500 ring-offset-2 dark:border-sky-400 dark:ring-offset-slate-950'
+            : 'border-slate-200 hover:border-slate-300 hover:shadow-md dark:border-slate-800 dark:hover:border-slate-700'
       }`}
     >
       {/* Thumbnail Stage */}
@@ -139,7 +148,9 @@ export function MediaCard({
               onError={() =>
                 setThumbStatus({ url: thumbUrl, loaded: false, failed: true })
               }
-              className={`h-full w-full object-cover transition-all duration-300 group-hover:scale-105 ${
+              className={`h-full w-full transition-all duration-300 group-hover:scale-105 ${
+                thumbnailFit === 'contain' ? 'object-contain p-1' : 'object-cover'
+              } ${
                 loaded ? 'opacity-100' : 'opacity-0'
               }`}
             />
