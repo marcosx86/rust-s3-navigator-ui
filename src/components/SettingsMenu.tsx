@@ -21,7 +21,12 @@ import {
   type SidebarStartupMode,
   type ThumbnailFitMode,
 } from './SettingsProvider';
-import { useTheme, type Theme } from './ThemeProvider';
+import {
+  CUSTOM_THEMES,
+  getCustomThemeMeta,
+  useTheme,
+  type BaseTheme,
+} from './ThemeProvider';
 
 interface SettingsMenuProps {
   open: boolean;
@@ -102,25 +107,87 @@ export function SettingsMenu({
             icon={<Monitor className="h-3.5 w-3.5" />}
             title="Appearance & Layout"
           >
-            <SettingRow
-              label="UI Theme"
-              description={
-                theme === 'system'
-                  ? `Following OS preference (currently ${resolvedTheme})`
-                  : `Forced ${theme} mode`
-              }
-            >
-              <SegmentedControl<Theme>
-                ariaLabel="UI Theme"
-                value={theme}
-                onChange={setTheme}
-                options={[
-                  { value: 'system', label: 'System', icon: <Monitor className="h-3.5 w-3.5" /> },
-                  { value: 'light', label: 'Light', icon: <Sun className="h-3.5 w-3.5" /> },
-                  { value: 'dark', label: 'Dark', icon: <Moon className="h-3.5 w-3.5" /> },
-                ]}
-              />
-            </SettingRow>
+            {(() => {
+              const customMeta = getCustomThemeMeta(theme);
+              const baseThemeValue = customMeta ? null : (theme as BaseTheme);
+              return (
+                <>
+                  <SettingRow
+                    label="UI Theme"
+                    description={
+                      customMeta
+                        ? `Custom palette: ${customMeta.label} (${customMeta.polarity})`
+                        : theme === 'system'
+                          ? `Following OS preference (currently ${resolvedTheme})`
+                          : `Forced ${theme} mode`
+                    }
+                  >
+                    <SegmentedControl<BaseTheme>
+                      ariaLabel="UI Theme"
+                      value={baseThemeValue}
+                      onChange={setTheme}
+                      options={[
+                        { value: 'system', label: 'System', icon: <Monitor className="h-3.5 w-3.5" /> },
+                        { value: 'light', label: 'Light', icon: <Sun className="h-3.5 w-3.5" /> },
+                        { value: 'dark', label: 'Dark', icon: <Moon className="h-3.5 w-3.5" /> },
+                      ]}
+                    />
+                  </SettingRow>
+
+                  <div className="space-y-2.5 py-3">
+                    <div>
+                      <div className="font-medium text-slate-800 dark:text-slate-100">
+                        Color Themes
+                      </div>
+                      <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                        Settings-only curated palettes (top bar keeps System / Light / Dark cycle)
+                      </div>
+                    </div>
+                    <div
+                      role="group"
+                      aria-label="Color themes"
+                      className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+                    >
+                      {CUSTOM_THEMES.map((item) => {
+                        const active = theme === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            aria-pressed={active}
+                            data-testid={`theme-option-${item.id}`}
+                            onClick={() => setTheme(item.id)}
+                            className={`flex flex-col items-start gap-1.5 rounded-xl border p-2.5 text-left transition-all ${
+                              active
+                                ? 'border-sky-500 bg-sky-50/70 ring-1 ring-sky-500/40 dark:bg-sky-950/50'
+                                : 'border-slate-200 bg-slate-50/70 hover:border-slate-300 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900/60 dark:hover:border-slate-700 dark:hover:bg-slate-800'
+                            }`}
+                          >
+                            <div className="flex w-full items-center justify-between gap-1">
+                              <span className="inline-flex items-center gap-1" aria-hidden="true">
+                                {item.swatches.map((hex, idx) => (
+                                  <span
+                                    key={idx}
+                                    style={{ backgroundColor: hex }}
+                                    className="h-3 w-3 rounded-full border border-black/15 dark:border-white/20"
+                                  />
+                                ))}
+                              </span>
+                              <span className="rounded bg-slate-200/70 px-1 py-0.2 text-[9px] font-semibold uppercase tracking-wide text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                                {item.polarity}
+                              </span>
+                            </div>
+                            <span className="truncate text-[11px] font-semibold text-slate-800 dark:text-slate-100">
+                              {item.label}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
 
             <SettingRow
               label="Default view mode"
@@ -443,7 +510,7 @@ function SegmentedControl<T extends string>({
   options,
 }: {
   ariaLabel: string;
-  value: T;
+  value: T | null;
   onChange: (value: T) => void;
   options: ReadonlyArray<{ value: T; label: string; icon?: ReactNode }>;
 }) {

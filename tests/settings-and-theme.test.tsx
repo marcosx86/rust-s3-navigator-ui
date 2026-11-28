@@ -11,7 +11,7 @@ import {
   SettingsProvider,
   parseStoredSettings,
 } from '../src/components/SettingsProvider';
-import { ThemeProvider, ThemeToggle } from '../src/components/ThemeProvider';
+import { CUSTOM_THEMES, ThemeProvider, ThemeToggle } from '../src/components/ThemeProvider';
 import { ToastProvider } from '../src/components/ToastProvider';
 import { LightboxModal } from '../src/features/gallery/LightboxModal';
 import type { ObjectActionGates } from '../src/features/gallery/MediaCard';
@@ -405,5 +405,72 @@ describe('Settings Menu & 3-State Theme', () => {
     // Open inspector manually -> GPS checkbox defaults to checked
     await user.click(screen.getByRole('button', { name: /Inspector/i }));
     expect(screen.getByLabelText('Include EXIF GPS coordinates')).toBeChecked();
+  });
+
+  it('supports all 8 Settings-only color themes while keeping top-bar ThemeToggle strictly on system/light/dark cycle', async () => {
+    const user = userEvent.setup();
+    const mm = makeMatchMediaMock(false);
+    window.matchMedia = vi.fn().mockImplementation(() => mm.mql);
+
+    render(
+      <ThemeProvider>
+        <SettingsProvider>
+          <ThemeToggle />
+          <SettingsMenu open onClose={vi.fn()} onOpenShortcuts={vi.fn()} />
+        </SettingsProvider>
+      </ThemeProvider>,
+    );
+
+    const toggle = screen.getByTestId('theme-toggle');
+
+    // All 8 custom themes are selectable in Settings
+    expect(CUSTOM_THEMES).toHaveLength(8);
+    for (const meta of CUSTOM_THEMES) {
+      const btn = screen.getByTestId(`theme-option-${meta.id}`);
+      await user.click(btn);
+
+      expect(btn).toHaveAttribute('aria-pressed', 'true');
+      expect(document.documentElement.getAttribute('data-theme')).toBe(meta.id);
+      expect(localStorage.getItem('s3nav-theme')).toBe(meta.id);
+      expect(toggle).toHaveAttribute('data-theme-mode', meta.id);
+
+      if (meta.polarity === 'dark') {
+        expect(document.documentElement).toHaveClass('dark');
+      } else {
+        expect(document.documentElement).not.toHaveClass('dark');
+      }
+    }
+
+    // Select a dark custom theme ('nord') then click top-bar ThemeToggle -> switches to 'system' and cycles only system -> light -> dark -> system
+    await user.click(screen.getByTestId('theme-option-nord'));
+    expect(document.documentElement.getAttribute('data-theme')).toBe('nord');
+    expect(document.documentElement).toHaveClass('dark');
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('data-theme-mode', 'system');
+    expect(document.documentElement.getAttribute('data-theme')).toBeNull();
+    expect(document.documentElement).not.toHaveClass('dark');
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('data-theme-mode', 'light');
+    expect(document.documentElement.getAttribute('data-theme')).toBeNull();
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('data-theme-mode', 'dark');
+    expect(document.documentElement.getAttribute('data-theme')).toBeNull();
+    expect(document.documentElement).toHaveClass('dark');
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('data-theme-mode', 'system');
+
+    // Select a light custom theme ('paper') then Reset to defaults -> restores system & clears data-theme
+    await user.click(screen.getByTestId('theme-option-paper'));
+    expect(document.documentElement.getAttribute('data-theme')).toBe('paper');
+    expect(document.documentElement).not.toHaveClass('dark');
+
+    await user.click(screen.getByRole('button', { name: /Reset to defaults/i }));
+    expect(toggle).toHaveAttribute('data-theme-mode', 'system');
+    expect(document.documentElement.getAttribute('data-theme')).toBeNull();
+    expect(localStorage.getItem('s3nav-theme')).toBe('system');
   });
 });

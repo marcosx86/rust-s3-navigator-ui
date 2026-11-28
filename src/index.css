@@ -42,3 +42,159 @@
 .thin-scrollbar::-webkit-scrollbar-thumb:hover {
   background: rgb(148 163 184 / 0.6);
 }
+
+/* ============================================================================
+ * Settings-Only Color Themes (applied via html[data-theme="<id>"])
+ * ============================================================================ */
+
+html[data-theme="oled"] {
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-700: #262c36;
+  --color-slate-800: #171b22;
+  --color-slate-900: #0c0e12;
+  --color-slate-950: #000000;
+  --color-sky-300: #7dd3fc;
+  --color-sky-400: #38bdf8;
+  --color-sky-500: #0ea5e9;
+  --color-sky-600: #0284c7;
+  --color-sky-700: #0369a1;
+  --color-sky-950: #062238;
+}
+
+html[data-theme="nord"] {
+  --color-slate-100: #eceff4;
+  --color-slate-200: #e5e9f0;
+  --color-slate-300: #d8dee9;
+  --color-slate-400: #9aa6bd;
+  --color-slate-500: #7b88a1;
+  --color-slate-700: #4c566a;
+  --color-slate-800: #3b4252;
+  --color-slate-900: #2e3440;
+  --color-slate-950: #242933;
+  --color-sky-300: #8fbcbb;
+  --color-sky-400: #88c0d0;
+  --color-sky-500: #81a1c1;
+  --color-sky-600: #5e81ac;
+  --color-sky-700: #4c6c94;
+  --color-sky-950: #283649;
+}
+
+html[data-theme="dracula"] {
+  --color-slate-100: #f8f8f2;
+  --color-slate-200: #e6e6de;
+  --color-slate-300: #c8cbe0;
+  --color-slate-400: #8d96b8;
+  --color-slate-500: #6e7698;
+  --color-slate-700: #44475a;
+  --color-slate-800: #343746;
+  --color-slate-900: #282a36;
+  --color-slate-950: #1e1f29;
+  --color-sky-300: #d6bcfa;
+  --color-sky-400: #bd93f9;
+  --color-sky-500: #a97cf8;
+  --color-sky-600: #9567e0;
+  --color-sky-700: #7c4fd0;
+  --color-sky-950: #2e2447;
+}
+
+html[data-theme="tokyo-night"] {
+  --color-slate-100: #c0caf5;
+  --color-slate-200: #a9b1d6;
+  --color-slate-300: #9aa5ce;
+  --color-slate-400: #737aa2;
+  --color-slate-500: #565f89;
+  --color-slate-700: #3b4261;
+  --color-slate-800: #24283b;
+  --color-slate-900: #1a1b26;
+  --color-slate-950: #16161e;
+  --color-sky-300: #b4d0fb;
+  --color-sky-400: #89b4fa;
+  --color-sky-500: #7aa2f7;
+  --color-sky-600: #567ee6;
+  --color-sky-700: #4268cc;
+  --color-sky-950: #1e2a4a;
+}
+
+html[data-theme="paper"] {
+  --color-slate-50: #faf7f2;
+  --color-slate-100: #f2ece1;
+  --color-slate-200: #e4dac9;
+  --color-slate-300: #d2c4ae;
+  --color-slate-400: #8c7b68;
+  --color-slate-500: #6f6050;
+  --color-slate-600: #57493c;
+  --color-slate-700: #44382d;
+  --color-slate-800: #322820;
+  --color-slate-900: #241c16;
+  --color-slate-950: #18120e;
+  --color-sky-50: #fef6e7;
+  --color-sky-200: #f7d59c;
+  --color-sky-500: #d97706;
+  --color-sky-600: #b45309;
+  --color-sky-700: #92400e;
+  --color-sky-900: #78350f;
+}
+
+html[data-theme="solarized-light"] {
+  --color-slate-50: #fdf6e3;
+  --color-slate-100: #f3ead3;
+  --color-slate-200: #e4dac0;
+  --color-slate-300: #d3c8ad;
+  --color-slate-400: #839496;
+  --color-slate-500: #657b83;
+  --color-slate-600: #586e75;
+  --color-slate-700: #2b4c57;
+  --color-slate-800: #0c3b47;
+  --color-slate-900: #073642;
+  --color-slate-950: #002b36;
+  --color-sky-50: #e6f2fa;
+  --color-sky-200: #b5d8f0;
+  --color-sky-500: #268bd2;
+  --color-sky-600: #1e74b5;
+  --color-sky-700: #185e94;
+  --color-sky-900: #0f3f66;
+}
+
+html[data-theme="sage"] {
+  --color-slate-50: #f3f7f4;
+  --color-slate-100: #e7f0ea;
+  --color-slate-200: #d3e2d8;
+  --color-slate-300: #b8cfc0;
+  --color-slate-400: #6d8576;
+  --color-slate-500: #546c5e;
+  --color-slate-600: #3f5548;
+  --color-slate-700: #2d4035;
+  --color-slate-800: #1e2d25;
+  --color-slate-900: #15221b;
+  --color-slate-950: #0d1712;
+  --color-sky-50: #ecfdf5;
+  --color-sky-200: #a7f3d0;
+  --color-sky-500: #10b981;
+  --color-sky-600: #059669;
+  --color-sky-700: #047857;
+  --color-sky-900: #064e3b;
+}
+
+html[data-theme="rose"] {
+  --color-slate-50: #fdf7f9;
+  --color-slate-100: #f7ebef;
+  --color-slate-200: #ebd6dd;
+  --color-slate-300: #d9bac5;
+  --color-slate-400: #8f6b78;
+  --color-slate-500: #73525f;
+  --color-slate-600: #5c3f4b;
+  --color-slate-700: #462d37;
+  --color-slate-800: #331f28;
+  --color-slate-900: #24141c;
+  --color-slate-950: #170c12;
+  --color-sky-50: #fff1f4;
+  --color-sky-200: #fecdd6;
+  --color-sky-500: #f43f5e;
+  --color-sky-600: #e11d48;
+  --color-sky-700: #be123c;
+  --color-sky-900: #881337;
+}
