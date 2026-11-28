@@ -73,7 +73,7 @@ export function SettingsMenu({
         aria-modal="true"
         aria-label="Settings"
         data-testid="settings-menu"
-        className="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700/80 dark:bg-slate-900"
+        className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700/80 dark:bg-slate-900"
       >
         {/* Header */}
         <div className="flex items-start justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
@@ -146,7 +146,7 @@ export function SettingsMenu({
                     <div
                       role="group"
                       aria-label="Color themes"
-                      className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+                      className="grid grid-cols-2 gap-2 sm:grid-cols-5"
                     >
                       {CUSTOM_THEMES.map((item) => {
                         const active = theme === item.id;

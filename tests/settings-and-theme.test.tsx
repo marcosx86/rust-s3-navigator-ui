@@ -407,7 +407,7 @@ describe('Settings Menu & 3-State Theme', () => {
     expect(screen.getByLabelText('Include EXIF GPS coordinates')).toBeChecked();
   });
 
-  it('supports all 8 Settings-only color themes while keeping top-bar ThemeToggle strictly on system/light/dark cycle', async () => {
+  it('supports all 10 Settings-only color themes (including Neon Light and Neon Dark) while keeping top-bar ThemeToggle strictly on system/light/dark cycle', async () => {
     const user = userEvent.setup();
     const mm = makeMatchMediaMock(false);
     window.matchMedia = vi.fn().mockImplementation(() => mm.mql);
@@ -423,8 +423,10 @@ describe('Settings Menu & 3-State Theme', () => {
 
     const toggle = screen.getByTestId('theme-toggle');
 
-    // All 8 custom themes are selectable in Settings
-    expect(CUSTOM_THEMES).toHaveLength(8);
+    // All 10 custom themes are selectable in Settings, including Neon Dark and Neon Light
+    expect(CUSTOM_THEMES).toHaveLength(10);
+    expect(screen.getByTestId('theme-option-neon-dark')).toBeInTheDocument();
+    expect(screen.getByTestId('theme-option-neon-light')).toBeInTheDocument();
     for (const meta of CUSTOM_THEMES) {
       const btn = screen.getByTestId(`theme-option-${meta.id}`);
       await user.click(btn);

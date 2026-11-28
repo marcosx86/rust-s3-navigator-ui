@@ -14,10 +14,12 @@ export type CustomTheme =
   | 'nord'
   | 'dracula'
   | 'tokyo-night'
+  | 'neon-dark'
   | 'paper'
   | 'solarized-light'
   | 'sage'
-  | 'rose';
+  | 'rose'
+  | 'neon-light';
 export type Theme = BaseTheme | CustomTheme;
 export type ResolvedTheme = 'light' | 'dark';
 
@@ -33,10 +35,12 @@ export const CUSTOM_THEMES: readonly CustomThemeMeta[] = [
   { id: 'nord', label: 'Nord Frost', polarity: 'dark', swatches: ['#242933', '#2e3440', '#88c0d0'] },
   { id: 'dracula', label: 'Dracula Studio', polarity: 'dark', swatches: ['#1e1f29', '#282a36', '#bd93f9'] },
   { id: 'tokyo-night', label: 'Tokyo Night', polarity: 'dark', swatches: ['#16161e', '#1a1b26', '#7aa2f7'] },
+  { id: 'neon-dark', label: 'Neon Dark', polarity: 'dark', swatches: ['#070514', '#110d26', '#ff2bd6'] },
   { id: 'paper', label: 'Warm Paper', polarity: 'light', swatches: ['#faf7f2', '#ffffff', '#d97706'] },
   { id: 'solarized-light', label: 'Solarized Light', polarity: 'light', swatches: ['#fdf6e3', '#f5eed9', '#268bd2'] },
   { id: 'sage', label: 'Sage Botanical', polarity: 'light', swatches: ['#f3f7f4', '#ffffff', '#059669'] },
   { id: 'rose', label: 'Rose Quartz', polarity: 'light', swatches: ['#fdf7f9', '#ffffff', '#e11d48'] },
+  { id: 'neon-light', label: 'Neon Light', polarity: 'light', swatches: ['#f2f7ff', '#ffffff', '#d900b8'] },
 ];
 
 const CUSTOM_THEME_MAP = new Map<string, CustomThemeMeta>(
