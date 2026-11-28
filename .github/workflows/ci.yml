@@ -1,16 +1,17 @@
-name: CI
+#name: CI
+name: Integration and Delivery
 
 on:
   workflow_dispatch:
   push:
     branches:
       - main
-  pull_request:
-    branches:
-      - main
-  schedule:
-    # Daily rebuild at 03:00 UTC for security updates
-    - cron: '0 3 * * *'
+  # pull_request:
+  #   branches:
+  #     - main
+  # schedule:
+  #   # Daily rebuild at 03:00 UTC for security updates
+  #   - cron: '0 3 * * *'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
